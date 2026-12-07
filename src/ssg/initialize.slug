@@ -7,7 +7,7 @@ val {each} = import("slug.std")
 
 // Validate and assemble a fresh project in an unused sibling directory, then
 // rename it into place. An existing project is never merged or overwritten.
-export val create = fn(project:str, themeSource:str = ""):map {
+export val create = fn(project:str, themeSource:str = ""):{project:str, theme:str} {
     val root = paths.normalize(project)
     io.safe(root)
     val info = fs.stat(root)

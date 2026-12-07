@@ -4,7 +4,7 @@ val {each} = import("slug.std")
 
 export type Route = {route:str, output:str}
 
-val fail = fn(source:str, property:str, message:str) {
+val fail = fn(source:str, property:str, message:str):never {
     throw Error {
         type: "ssg.validation", code: "SSG-ROUTE-001",
         msg: "$source: $property: $message", data: {source: source, property: property},
@@ -18,7 +18,7 @@ export val parse = fn(value:str, source:str = "route", property:str = "url"):Rou
     }
     defer onerror(error) {
         match error {
-            {type: "ssg.validation", code: nil, msg: message} => fail(source, property, message)
+            {type: "ssg.validation", code: nil, msg: message:str} => fail(source, property, message)
             _ => throw error
         }
     }

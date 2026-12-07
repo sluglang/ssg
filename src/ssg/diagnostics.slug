@@ -1,5 +1,5 @@
 // Configuration failures carry stable codes and source/property context.
-export val config = fn(source:str, property:str, message:str) {
+export val config = fn(source:str, property:str, message:str):never {
     throw Error {
         type: "ssg.config", code: "SSG-CONFIG-001",
         msg: "$source: $property: $message",
@@ -7,7 +7,7 @@ export val config = fn(source:str, property:str, message:str) {
     }
 }
 
-export val content = fn(source:str, property:str, message:str) {
+export val content = fn(source:str, property:str, message:str):never {
     throw Error {
         type: "ssg.content", code: "SSG-CONTENT-001",
         msg: "$source: $property: $message",

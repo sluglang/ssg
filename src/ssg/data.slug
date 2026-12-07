@@ -8,7 +8,7 @@ val {each} = import("slug.std")
 
 export type Values = map<str, json.Json>
 
-val fail = fn(source:str, message:str, code:str = "SSG-DATA-001", related:str = "") {
+val fail = fn(source:str, message:str, code:str = "SSG-DATA-001", related:str = ""):never {
     throw Error {
         type: "ssg.data", code: code, msg: "$source: $message",
         data: {source: source, related_source: related},
@@ -38,7 +38,8 @@ val checkDepth = fn(value:any|nil, source:str, depth:num = 0):nil {
         }
         values:map => {
             if (depth >= 64) { fail(source, "data nesting exceeds 64 levels", "SSG-DATA-004") }
-            each(strings.sort(keys(values)), fn(key:str) { checkDepth(values[key], source, depth + 1) })
+            val object = values as map<str, any|nil>
+            each(strings.sort(keys(object)), fn(key:str) { checkDepth(object[key], source, depth + 1) })
         }
         _ => nil
     }
@@ -49,7 +50,7 @@ val assign = fn(root:Values, parts:list<str>, value:json.Json):Values {
     if (len(parts) == 1) { return root + {[key]: value} }
     val child = match root[key] {
         nil => {}
-        values:map => values
+        values:map => values as map<str, json.Json>
         _ => fail(key, "file/directory data key conflict", "SSG-DATA-003")
     }
     root + {[key]: assign(child, parts[1:], value)}
@@ -63,7 +64,7 @@ export val load = fn(root:str):Values {
     val files = io.walk(root)
     if (len(files) > 128) { fail(root, "data catalog exceeds 128 files", "SSG-DATA-004") }
     var owners:map<str, str> = {}
-    var inputs:list<map> = []
+    var inputs:list<{source:str, parts:list<str>}> = []
     each(files, fn(file:str) {
         val source = fs.join([root, file])
         val extension = if (paths.ends(file, ".json")) { 5 } else if (paths.ends(file, ".toml")) { 5 }
@@ -90,7 +91,7 @@ export val load = fn(root:str):Values {
     })
     var result:Values = {}
     var totalBytes = 0
-    each(inputs, fn(input:map) {
+    each(inputs, fn(input:{source:str, parts:list<str>}) {
         val bytes = io.read(input.source)
         totalBytes = totalBytes + len(bytes)
         if (totalBytes > 1048576) { fail(input.source, "data catalog exceeds 1 MiB", "SSG-DATA-004") }

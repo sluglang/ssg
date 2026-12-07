@@ -24,7 +24,7 @@ val {each, filter} = import("slug.std")
 val marker = ".ssg-output"
 val signature = "slug-site-generator v1\n"
 
-export val load = fn(project:str = ".", overrides:map = {}):configuration.SiteConfig {
+export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):configuration.SiteConfig {
     configuration.load(project, overrides)
 }
 
@@ -59,7 +59,14 @@ export val discover = fn(config:configuration.SiteConfig):SiteModel {
 }
 
 // Keep the public output-plan validator; registry validation also reserves aliases.
-export val validate = fn(entries:list<map>):nil { registry.validateOutputs(entries) }
+export type Output = {path:str, source:str|nil, content:str|bytes}
+export type Plan = {
+    config:configuration.SiteConfig, entries:list<Output>, pages:num,
+    registry:registry.Registry, menus:menus.Resolved, data:data.Values,
+    headings:headings.Catalog, analysis:map<str, inspection.Inspection>,
+}
+
+export val validate = fn(entries:list<registry.OutputPath>):nil { registry.validateOutputs(entries) }
 
 val owned = fn(directory:str):nil {
     io.safe(directory)
@@ -73,7 +80,7 @@ val owned = fn(directory:str):nil {
     }
 }
 
-export val plan = fn(model:SiteModel):map {
+export val plan = fn(model:SiteModel):Plan {
     val config = model.config
     val basePath:str = config.site.base_path
     var assets:list<registry.Asset> = []
@@ -99,7 +106,7 @@ export val plan = fn(model:SiteModel):map {
     owned(config.output)
     val themeData:data.Values = if (themeRoot != "") { data.load(themeRoot + "/data") } else { {} }
     val dataValues:data.Values = themeData + data.load(config.data)
-    var selections:list<map> = []
+    var selections:list<templates.Selection> = []
     each(model.pages, fn(page:content.Page) {
         selections = selections :+ {name: page.template, source: page.templateSource}
     })
@@ -156,7 +163,7 @@ export val plan = fn(model:SiteModel):map {
         analyses = analyses + {[page.source]: extracted}
         documents = documents + {[page.source]: rewritten}
     })
-    var entries:list<map> = []
+    var entries:list<Output> = []
     if (config.search) {
         entries = entries + [
             {path: "search.json", content: indexes.search(model.pages, analyses, config.source), source: "<search index>"},
@@ -180,7 +187,7 @@ export val plan = fn(model:SiteModel):map {
     {config: config, entries: entries, pages: len(model.pages), registry: routeRegistry, menus: menuSet, data: dataValues, headings: anchors, analysis: analyses}
 }
 
-export val write = fn(outputPlan:map):nil {
+export val write = fn(outputPlan:{config:{output:str}, entries:list<Output>}):nil {
     validate(outputPlan.entries)
     val output:str = outputPlan.config.output
     val stage = output + ".ssg-stage"
@@ -197,7 +204,7 @@ export val write = fn(outputPlan:map):nil {
     defer {
         if (!published) { fs.removeAll(stage) }
     }
-    each(outputPlan.entries, fn(entry:map) { io.write(fs.join([stage, entry.path]), entry.content) })
+    each(outputPlan.entries, fn(entry:Output) { io.write(fs.join([stage, entry.path]), entry.content) })
     val hadOutput = fs.stat(output) != nil
     if (hadOutput) { fs.rename(output, backup) }
     val publish = fn():nil {
@@ -213,7 +220,7 @@ export val write = fn(outputPlan:map):nil {
     nil
 }
 
-export val build = fn(project:str = ".", overrides:map = {}):map {
+export val build = fn(project:str = ".", overrides:map<str, any|nil> = {}):{pages:num, output:str} {
     val outputPlan = plan(discover(load(project, overrides)))
     write(outputPlan)
     {pages: outputPlan.pages, output: outputPlan.config.output}

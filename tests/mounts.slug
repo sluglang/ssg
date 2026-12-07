@@ -148,7 +148,7 @@ export val existingMountedInputsCannotBePublicationWorkspaces = fn() {
         io.write(original, "# Preserve input")
         io.write(root + "/site/site.toml", "[content]\nmounts=[{path='$directory/manual',prefix='docs'}]\n")
         val error = test.assertThrows(fn() { site.load(root + "/site") }, "ssg.config")
-        match error { {data: data} => test.assertEqual(data.property, "paths.output"); _ => test.fail("expected overlap diagnostic") }
+        match error { {data: data:map} => test.assertEqual(data.property, "paths.output"); _ => test.fail("expected overlap diagnostic") }
         test.assertEqual(io.text(original), "# Preserve input")
     })
 }
@@ -161,7 +161,7 @@ export val mountedRouteFailuresRetainPhysicalOrigins = fn() {
     io.write(root + "/docs/other.md", "+++\nurl='/'\n+++\n# Duplicate home")
     val error = test.assertThrows(fn() { site.build(root + "/site") }, "ssg.validation")
     match error {
-        {data: data} => test.assertTrue(data.source == root + "/docs/other.md" || data.related_source == root + "/docs/other.md")
+        {data: data:map} => test.assertTrue(data.source == root + "/docs/other.md" || data.related_source == root + "/docs/other.md")
         _ => test.fail("expected physical collision origin")
     }
     test.assertEqual(fs.stat(root + "/site/dist"), nil)

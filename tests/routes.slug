@@ -22,7 +22,7 @@ export val unsafeRoutesHaveSourceContext = fn() {
     std.each(["", "relative", "//host/path", "/../escape/", "/a/./b/", "/a//b/", "/a?query", "/a/#fragment", "/%2e%2e/", "/a\\b/", "/a b/", "/é/", "https://host/", "/a.json", "/a\n/"], fn(value:str) {
         val failure = test.assertThrows(fn() { routes.parse(value, "content/page.md", "aliases") }, "ssg.validation")
         match failure {
-            {code: code, data: data} => {
+            {code: code, data: data:map} => {
                 test.assertEqual(code, "SSG-ROUTE-001")
                 test.assertEqual(data.source, "content/page.md")
                 test.assertEqual(data.property, "aliases")
@@ -48,8 +48,8 @@ export val overridesAndAliasReservations = fn() {
     test.assertEqual(page.aliases, ["/old/", "/previous.html"])
     val plan = site.plan(model)
     test.assertEqual(plan.registry.bySource["guide/page.md"], {route: "/language/start/", output: "language/start/index.html"})
-    test.assertEqual(plan.registry.byRoute["/old/"].kind, "alias")
-    test.assertEqual(plan.registry.byRoute["/previous.html"].output, "previous.html")
+    test.assertEqual((plan.registry.byRoute["/old/"] as registry.Entry).kind, "alias")
+    test.assertEqual((plan.registry.byRoute["/previous.html"] as registry.Entry).output, "previous.html")
     test.assertEqual(fs.stat(root + "/dist"), nil)
     site.write(plan)
     val html = io.text(root + "/dist/language/start/index.html")
@@ -116,10 +116,10 @@ export val pagesAndAliasesCannotCollideWithAssets = fn() {
         io.write(root + "/content/page.md", "+++\n$metadata\n+++\n# Page")
         val failure = test.assertThrows(fn() { site.build(root) }, "ssg.validation")
         match failure {
-            {code: code, data: data} => {
+            {code: code, data: data:map} => {
                 test.assertEqual(code, "SSG-ROUTE-002")
-                test.assertTrue(find(data.source, "logo.html") != nil)
-                test.assertTrue(find(data.related_source, "page.md") != nil)
+                test.assertTrue(find(data.source as str, "logo.html") != nil)
+                test.assertTrue(find(data.related_source as str, "page.md") != nil)
             }
             _ => test.fail("expected both conflicting sources")
         }

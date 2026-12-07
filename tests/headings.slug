@@ -82,7 +82,7 @@ export val brokenReferenceFragmentsRetainOriginalLocations = fn() {
     io.write(root + "/index.md", "+++\r\ntitle='Home'\r\n+++\r\n# Hé\r\n\r\n> [broken][ref]\r\n\r\n[ref]: #missing\r\n")
     val error = test.assertThrows(fn() { site.build(root) }, "ssg.link")
     match error {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-LINK-005")
             test.assertEqual(data.line, 6)
             test.assertEqual(data.column, 3)
@@ -117,7 +117,7 @@ export val menuPageFragmentsAreValidated = fn() {
     io.write(root + "/site.toml", "[menus]\nmain=[{label='Missing',url='/#absent'}]")
     val error = test.assertThrows(fn() { site.build(root) }, "ssg.menu")
     match error {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-MENU-003")
             test.assertEqual(data.property, "menus.main[1].url")
         }

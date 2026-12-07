@@ -25,10 +25,10 @@ footer = [{ label = "Email", url = "mailto:team@example.com" }]
     val declarations = config.menus["main"] ?? []
     test.assertEqual(declarations[0].page, "guide.md")
     val plan = site.plan(site.discover(config))
-    test.assertEqual(map(plan.menus.main, fn(entry:menus.Entry):str { entry.label }), ["Guide", "Home", "GitHub"])
-    test.assertEqual(plan.menus.main[0].url, "/manual/")
-    test.assertTrue(plan.menus.main[2].external)
-    test.assertEqual(plan.menus.footer[0].url, "mailto:team@example.com")
+    test.assertEqual(map((plan.menus.main ?? []), fn(entry:menus.Entry):str { entry.label }), ["Guide", "Home", "GitHub"])
+    test.assertEqual((plan.menus.main ?? [])[0].url, "/manual/")
+    test.assertTrue((plan.menus.main ?? [])[2].external)
+    test.assertEqual((plan.menus.footer ?? [])[0].url, "mailto:team@example.com")
     test.assertEqual(fs.stat(root + "/dist"), nil)
     site.write(plan)
     val html = io.text(root + "/dist/manual/index.html")
@@ -47,7 +47,7 @@ export val menuShapeValidationAndWarnings = fn() {
         {main: [{label: "Home", page: "/index.md"}]},
         {main: [{label: "Home", page: "index.html"}]},
         {"main.nav": []}, {"": []},
-    ], fn(raw:map) { test.assertThrows(fn() { menus.parse(raw, "site.toml") }, "ssg.menu") })
+    ], fn(raw:map<str, any|nil>) { test.assertThrows(fn() { menus.parse(raw, "site.toml") }, "ssg.menu") })
     val raw = {main: [{label: "Home", page: "index.md", unknown: true}]}
     test.assertThrows(fn() { menus.parse(raw, "site.toml") }, "ssg.menu")
     val parsed = menus.parse(raw, "site.toml", false)
@@ -109,7 +109,7 @@ main = [{ label = "Draft", page = "draft.md" }]
 ')
     val failure = test.assertThrows(fn() { site.build(root) }, "ssg.menu")
     match failure {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-MENU-002")
             test.assertEqual(data.source, root + "/site.toml")
             test.assertEqual(data.property, "menus.main[1].page")
@@ -155,10 +155,10 @@ main = [{ label = "Bad", page = "missing.md" }]
 export val arraysOfTablesRemainAnExplicitParserLimitation = fn() {
     test.assertThrows(fn() { toml.parse("[[menus.main]]\nlabel = 'Home'\npage = 'index.md'") }, "toml.parse")
     val names = map(range(65), fn(i:num):str { "m$i" })
-    var raw:map = {}
+    var raw:map<str, any|nil> = {}
     each(names, fn(name:str) { raw = raw + {[name]: []} })
     test.assertThrows(fn() { menus.parse(raw, "site.toml") }, "ssg.menu")
     test.assertThrows(fn() {
-        menus.parse({main: map(range(1025), fn(_:num):map { {label: "Home", page: "index.md"} })}, "site.toml")
+        menus.parse({main: map(range(1025), fn(_:num):{label:str, page:str} { {label: "Home", page: "index.md"} })}, "site.toml")
     }, "ssg.menu")
 }

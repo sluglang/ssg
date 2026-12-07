@@ -7,11 +7,11 @@ val io = import("ssg.io")
 val {each} = import("slug.std")
 val {temporaryProject, find} = import("support")
 
-val request = fn(path:str, method:str = "GET", query:map<str, str> = {}):map {
+val request = fn(path:str, method:str = "GET", query:map<str, str> = {}):preview.Request {
     {method: method, path: path, query: query, headers: {}, params: {}}
 }
 
-val entries:list<map> = [
+val entries:list<site.Output> = [
     {path: "index.html", content: "<h1>Home</h1>"},
     {path: "guide/index.html", content: "<h1>Guide</h1>"},
     {path: "about.html", content: "<h1>About</h1>"},

@@ -1,7 +1,7 @@
 val installer = import("ssg.theme_install")
 val {contains} = import("slug.std")
 
-val main = fn(args:list):num {
+val main = fn(args:list<str>):num {
     var project = "website"
     var source = "themes/slug-docs"
     var seen:list<str> = []

@@ -9,6 +9,7 @@ val data = import("ssg.data")
 val headings = import("ssg.headings")
 val inspection = import("ssg.inspection")
 val highlight = import("ssg.highlight")
+val config = import("ssg.config")
 val urls = import("ssg.urls")
 val {each} = import("slug.std")
 
@@ -29,11 +30,25 @@ val navigationHtml = fn(nodes:list<navigation.Node>):str {
     '<ul class="nav-tree">' + html + '</ul>'
 }
 
-export val context = fn(document:content.Page, metadata:map, tree:navigation.Tree, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):map<str, any|nil> {
+export type PageContext = {
+    title:str, description:str, source:str, route:str, url:str, canonical_url:str,
+    has_canonical_url:bool, template:str, order:num|nil, draft:bool, hidden:bool,
+    tags:list<str>, metadata:map<str, any|nil>, html:str, text:str, code_blocks:list<inspection.Code>,
+}
+export type Context = {
+    navigation:list<navigation.Node>, breadcrumbs:list<navigation.Breadcrumb>,
+    section:navigation.SectionContext, previous:navigation.Summary|nil, next:navigation.Summary|nil,
+    site:config.SiteMetadata, page:PageContext, navigation_html:str,
+    search_enabled:bool, search_url:str, search_script_url:str, search_html:str,
+    menus:menus.Resolved, data:data.Values, toc:list<headings.Node>, toc_html:str, has_toc:bool,
+    has_main_menu:bool, has_footer_menu:bool,
+}
+
+export val context = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):Context {
     val prepared = outline ?? headings.prepare(parsed ?? markdown.parse(document.markdown))
     val presented = if (outline == nil) { prepared.document } else { parsed ?? prepared.document }
     val extracted = inspected ?? inspection.inspect(presented, document)
-    val basePath:str = metadata.base_path ?? ""
+    val basePath = metadata.base_path
     val searchUrl = if (searchEnabled) { urls.deploy("/search.json", basePath) } else { "" }
     val scriptUrl = if (searchEnabled) { urls.deploy("/assets/ssg-search.js", basePath) } else { "" }
     val searchHtml = if (searchEnabled) { mustache.render(resources.searchForm, {index_url: searchUrl, script_url: scriptUrl}) } else { "" }
@@ -61,6 +76,6 @@ export val context = fn(document:content.Page, metadata:map, tree:navigation.Tre
     }
 }
 
-export val page = fn(document:content.Page, metadata:map, tree:navigation.Tree, catalog:templates.Catalog, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):str {
+export val page = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, catalog:templates.Catalog, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):str {
     templates.render(catalog, document.template, context(document, metadata, tree, menuSet, dataValues, parsed, outline, inspected, highlighted, searchEnabled))
 }

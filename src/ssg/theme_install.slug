@@ -7,7 +7,7 @@ val paths = import("ssg.paths")
 val themes = import("ssg.themes")
 val {each} = import("slug.std")
 
-val fail = fn(message:str) {
+val fail = fn(message:str):never {
     throw Error {type: "ssg.theme.install", code: "SSG-THEME-003", msg: message}
 }
 

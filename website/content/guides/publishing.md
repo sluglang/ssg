@@ -47,7 +47,7 @@ python3 scripts/verify-website.py
 
 It runs source/client tests, validates normal and subpath artifacts, checks repeated hashes, and confirms broken links fail. It builds the review artifact only after those checks pass. Node and Python are development tools here; the generation pipeline remains Slug.
 
-This website's workflow verifies and deploys automatically when a push to `master` changes files under `website/`, including a pull request merged into `master`. It downloads the complete Slug v0.5.0 Linux release, verifies its pinned SHA-256 checksum, and uses the bundled runner, standard library, and native clutches on a disposable GitHub-hosted runner. No compiler build or native staging is needed. Manual runs remain available, with deployment off by default for a verification-only run.
+This website's workflow verifies and deploys automatically when a push to `master` changes files under `website/`, including a pull request merged into `master`. It downloads the complete Slug v0.6.0 Linux release, verifies its pinned SHA-256 checksum, and uses the bundled runner, standard library, and native clutches on a disposable GitHub-hosted runner. No compiler build or native staging is needed. Manual runs remain available, with deployment off by default for a verification-only run.
 
 ## This site's hosting configurations
 

@@ -12,23 +12,25 @@ val {each, contains} = import("slug.std")
 
 export type SiteConfig = {
     root:str, content:str, output:str, assets:str, templates:str, data:str,
-    title:str, site:map, strict:bool, cleanUrls:bool, headingIds:bool, highlight:bool, search:bool, sitemap:bool, drafts:bool, defaultTemplate:str, source:str,
+    title:str, site:SiteMetadata, strict:bool, cleanUrls:bool, headingIds:bool, highlight:bool, search:bool, sitemap:bool, drafts:bool, defaultTemplate:str, source:str,
     excluded:list<str>, warnings:list<str>, menus:menus.Definitions,
     theme:themes.Package|nil,
     mounts:list<Mount>,
 }
 
+export type SiteMetadata = {title:str, language:str, description:str, url:str, base_path:str}
+
 export type Mount = {root:str, prefix:str, include:list<str>, exclude:list<str>}
 
-val table = fn(document:map, key:str, source:str):map {
+val table = fn(document:map<str, any|nil>, key:str, source:str):map<str, any|nil> {
     match document[key] {
         nil => {}
-        value:map => value
+        value:map => value as map<str, any|nil>
         _ => diagnostic.config(source, key, "expected a table")
     }
 }
 
-val text = fn(document:map, key:str, fallback:str, source:str, prefix:str = ""):str {
+val text = fn(document:map<str, any|nil>, key:str, fallback:str, source:str, prefix:str = ""):str {
     match document[key] {
         nil => fallback
         value:str => value
@@ -36,7 +38,7 @@ val text = fn(document:map, key:str, fallback:str, source:str, prefix:str = ""):
     }
 }
 
-val boolean = fn(document:map, key:str, fallback:bool, source:str, prefix:str = ""):bool {
+val boolean = fn(document:map<str, any|nil>, key:str, fallback:bool, source:str, prefix:str = ""):bool {
     match document[key] {
         nil => fallback
         value:bool => value
@@ -44,7 +46,7 @@ val boolean = fn(document:map, key:str, fallback:bool, source:str, prefix:str = 
     }
 }
 
-val parseFile = fn(source:str):map {
+val parseFile = fn(source:str):map<str, any|nil> {
     defer onerror(error) {
         match error {
             {msg: message, data: location} => throw Error {
@@ -65,7 +67,7 @@ val relative = fn(value:str, source:str, property:str):str {
     }
     defer onerror(error) {
         match error {
-            {type: "ssg.validation", msg: message} => diagnostic.config(source, property, message)
+            {type: "ssg.validation", msg: message:str} => diagnostic.config(source, property, message)
             _ => throw error
         }
     }
@@ -116,7 +118,7 @@ export val resolveThemePath = fn(root:str, value:str, source:str):str {
     resolveInputPath(root, value, source, "theme.path")
 }
 
-val known = fn(document:map, allowed:list<str>, source:str, prefix:str, strict:bool):list<str> {
+val known = fn(document:map<str, any|nil>, allowed:list<str>, source:str, prefix:str, strict:bool):list<str> {
     var warnings:list<str> = []
     // TOML keys are strings. Sorting makes the first diagnostic deterministic.
     each(strings.sort(keys(document)), fn(key:str) {
@@ -145,14 +147,14 @@ val selections = fn(raw:any|nil, source:str, property:str):list<str> {
     result
 }
 
-val mountSettings = fn(raw:map, root:str, source:str):list<Mount> {
+val mountSettings = fn(raw:map<str, any|nil>, root:str, source:str):list<Mount> {
     known(raw, ["mounts"], source, "content.", true)
     val values = match raw.mounts { nil => []; values:list => values; _ => diagnostic.config(source, "content.mounts", "expected a list of inline tables") }
     if (len(values) > 16) { diagnostic.config(source, "content.mounts", "at most 16 mounts are supported") }
     var result:list<Mount> = []
     each(values, fn(item:any|nil) {
         val property = "content.mounts[${len(result) + 1}]"
-        val entry = match item { value:map => value; _ => diagnostic.config(source, property, "expected an inline table") }
+        val entry = match item { value:map => value as map<str, any|nil>; _ => diagnostic.config(source, property, "expected an inline table") }
         known(entry, ["path", "prefix", "include", "exclude"], source, property + ".", true)
         val input = resolveInputPath(root, text(entry, "path", "", source, property + "."), source, property + ".path")
         val prefix = relative(text(entry, "prefix", "", source, property + "."), source, property + ".prefix")
@@ -182,7 +184,7 @@ val directory = fn(root:str, relativePath:str, source:str, property:str, require
     full
 }
 
-val siteMetadata = fn(raw:map, root:str, source:str):map {
+val siteMetadata = fn(raw:map<str, any|nil>, root:str, source:str):SiteMetadata {
     if (raw.base_path != nil) {
         diagnostic.config(source, "site.base_path", "reserved for the generator")
     }
@@ -193,10 +195,10 @@ val siteMetadata = fn(raw:map, root:str, source:str):map {
     if (strings.trim(title) == "") { diagnostic.config(source, "site.title", "must not be empty") }
     if (strings.trim(language) == "") { diagnostic.config(source, "site.language", "must not be empty") }
     val deployment = urls.parse(url, source)
-    raw + {title: title, language: language, description: description, url: url, base_path: deployment.base_path}
+    (raw + {title: title, language: language, description: description, url: url, base_path: deployment.base_path}) as SiteMetadata
 }
 
-export val load = fn(project:str = ".", overrides:map = {}):SiteConfig {
+export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteConfig {
     if (fs.separator != "/") { paths.fail("this milestone supports POSIX filesystems only") }
     val root = paths.normalize(project)
     io.safe(root)
@@ -213,7 +215,7 @@ export val load = fn(project:str = ".", overrides:map = {}):SiteConfig {
     if (configInfo != nil && configInfo.kind != "file") {
         diagnostic.config(source, "config", "expected a regular TOML file")
     }
-    var raw:map = if (configInfo == nil) { {} } else { parseFile(source) }
+    var raw:map<str, any|nil> = if (configInfo == nil) { {} } else { parseFile(source) }
     val themeTable = table(raw, "theme", source)
     known(themeTable, ["path"], source, "theme.", true)
     val themePath:str|nil = if (raw.theme == nil) { nil } else {
@@ -275,7 +277,10 @@ export val load = fn(project:str = ".", overrides:map = {}):SiteConfig {
     }
     if (selectedTheme != nil) {
         each(["defaults", "markdown", "features"], fn(key:str) {
-            val base:map = selectedTheme.manifest[key] ?? {}
+            val base = match selectedTheme.manifest[key] {
+                value:map => value as map<str, any|nil>
+                _ => {}
+            }
             val merged = base + table(raw, key, source)
             raw = raw + {[key]: merged}
         })

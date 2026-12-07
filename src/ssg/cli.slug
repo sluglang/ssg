@@ -21,21 +21,25 @@ Usage: slug src/main.slug <build|check|serve> [options]
 Serve binds to 127.0.0.1 and stops on Ctrl-C. Without --watch, restart after edits.
 '
 
-export val parse = fn(args:list<str>):map {
-    if (len(args) == 0 || args == ["--help"] || args == ["help"]) {
-        return {help: true, command: "", project: ".", overrides: {}, port: 8000, watch: false}
+export type Options = {
+    help:bool, command:str, project:str, overrides:map<str, any|nil>,
+    port:num, watch:bool, theme:str, destination:str,
+}
+
+export val parse = fn(args:list<str>):Options {
+    if (len(args) == 0 || args == ["--help"] || args == ["help"] || args == ["theme", "--help"]) {
+        return {help: true, command: "", project: ".", overrides: {}, port: 8000, watch: false, theme: "", destination: ""}
     }
     val command = args[0]
     if (command == "theme") {
-        if (args == ["theme", "--help"]) { return {help: true} }
         if (len(args) < 3) { paths.fail("theme requires check <directory>, pack <directory> <bundle>, or unpack <bundle> <directory>") }
         val action = args[1]
         if ((action == "check" && len(args) != 3) || ((action == "pack" || action == "unpack") && len(args) != 4) || !contains(["check", "pack", "unpack"], action)) { paths.fail("invalid theme command (use --help)") }
-        return {help: false, command: "theme-" + action, project: args[2], destination: if (len(args) == 4) { args[3] } else { "" }}
+        return {help: false, command: "theme-" + action, project: args[2], overrides: {}, port: 8000, watch: false, theme: "", destination: if (len(args) == 4) { args[3] } else { "" }}
     }
     if (!contains(["build", "check", "serve", "init"], command)) { paths.fail("unknown command: $command (use --help)") }
     var project = "."
-    var overrides:map = {}
+    var overrides:map<str, any|nil> = {}
     var seen:list<str> = []
     var helpRequested = false
     var port:num = 8000
@@ -87,5 +91,5 @@ export val parse = fn(args:list<str>):map {
         } else { paths.fail("unknown option: $option (use --help)") }
     }
     consume(1)
-    {help: helpRequested, command: command, project: project, overrides: overrides, port: port, watch: watch, theme: theme}
+    {help: helpRequested, command: command, project: project, overrides: overrides, port: port, watch: watch, theme: theme, destination: ""}
 }

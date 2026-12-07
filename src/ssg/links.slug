@@ -29,7 +29,7 @@ export val classify = fn(url:str):Target {
     {kind: if (paths.ends(path, ".md")) { "document" } else { "asset" }, path: path, suffix: suffix}
 }
 
-val fail = fn(page:content.Page, url:str, span:markdown.Span|nil, code:str, message:str) {
+val fail = fn(page:content.Page, url:str, span:markdown.Span|nil, code:str, message:str):never {
     val line = if (span == nil) { page.bodyLine } else { page.bodyLine + span.start.line - 1 }
     val column = if (span == nil) { 1 } else { span.start.column }
     throw Error {
@@ -49,7 +49,7 @@ val safePath = fn(path:str, page:content.Page, url:str, span:markdown.Span|nil):
 
 val relativeSource = fn(path:str, page:content.Page, url:str, span:markdown.Span|nil):str {
     val parent = paths.parent(page.source)
-    var parts = if (parent == ".") { [] } else { strings.split(parent, "/") }
+    var parts:list<str> = if (parent == ".") { [] } else { strings.split(parent, "/") }
     each(strings.split(path, "/"), fn(part:str) {
         if (part == "..") {
             if (len(parts) == 0) { fail(page, url, span, "SSG-LINK-001", "local link escapes the content root") }

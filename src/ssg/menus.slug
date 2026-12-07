@@ -11,14 +11,14 @@ export type Entry = {label:str, url:str, source:str, path:str, external:bool, ac
 export type Resolved = map<str, list<Entry>>
 type Url = {url:str, path:str, external:bool}
 
-val fail = fn(source:str, property:str, message:str, code:str = "SSG-MENU-001") {
+val fail = fn(source:str, property:str, message:str, code:str = "SSG-MENU-001"):never {
     throw Error {
         type: "ssg.menu", code: code, msg: "$source: $property: $message",
         data: {source: source, property: property},
     }
 }
 
-val text = fn(row:map, key:str, source:str, property:str):str {
+val text = fn(row:map<str, any|nil>, key:str, source:str, property:str):str {
     match row[key] {
         value:str => {
             if (strings.trim(value) == "") { fail(source, property + "." + key, "must not be blank") }
@@ -44,7 +44,7 @@ val pageSource = fn(value:str, source:str, property:str):str {
     }
     defer onerror(error) {
         match error {
-            {type: "ssg.validation", msg: message} => fail(source, property, message)
+            {type: "ssg.validation", msg: message:str} => fail(source, property, message)
             _ => throw error
         }
     }
@@ -69,7 +69,7 @@ val url = fn(value:str, source:str, property:str):Url {
         val path = pathPart(value)
         defer onerror(error) {
             match error {
-                {type: "ssg.validation", msg: message} => fail(source, property, message)
+                {type: "ssg.validation", msg: message:str} => fail(source, property, message)
                 _ => throw error
             }
         }
@@ -104,7 +104,7 @@ val url = fn(value:str, source:str, property:str):Url {
 }
 
 // Use arrays of inline tables until the installed TOML parser supports [[tables]].
-export val parse = fn(raw:map, source:str, strict:bool = true):Parsed {
+export val parse = fn(raw:map<str, any|nil>, source:str, strict:bool = true):Parsed {
     var definitions:Definitions = {}
     var warnings:list<str> = []
     var total = 0
@@ -122,7 +122,7 @@ export val parse = fn(raw:map, source:str, strict:bool = true):Parsed {
         each(rows, fn(item:any|nil) {
             val entryProperty = property + "[$index]"
             val row = match item {
-                value:map => value
+                value:map => value as map<str, any|nil>
                 _ => fail(source, entryProperty, "expected an inline table")
             }
             each(strings.sort(keys(row)), fn(key:str) {

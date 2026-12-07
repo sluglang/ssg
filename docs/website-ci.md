@@ -1,9 +1,8 @@
 # Website verification and Pages proof of concept
 
-The hosted workflow uses the complete [Slug v0.5.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.5.0).
+The hosted workflow uses the complete [Slug v0.6.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.6.0).
 It downloads the Linux archive, verifies its pinned SHA-256, and unpacks the runner,
 modules, and native libraries together. No Rust build or native staging is needed.
-The existing local installation remains unchanged.
 
 ## Local verification
 
@@ -11,7 +10,7 @@ The existing local installation remains unchanged.
 python3 scripts/verify-website.py
 ```
 
-This requires the existing full Slug installation, absolute SLUG_HOME, Node, and
+This requires the existing full Slug 0.6.0 installation, absolute SLUG_HOME, Node, and
 Python 3 without optimization. It invokes only $SLUG_HOME/target/release/slug;
 there are no local downloads, runtime builds, staging, or PATH fallbacks.
 The gate runs shared-theme and installation-file protection tests in Slug,
@@ -46,8 +45,8 @@ passed verification, packaging, and deployment without a manual dispatch. All
 22 public HTTPS files matched its reviewed artifact after publication.
 
 The build job uses ubuntu-24.04 and Node 22. It downloads
-slug-0.5.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
-SHA-256 2feef61d9e72282ce0bf37b67b2ca6d6c05e582b5dd8c1f8a8426aa17938b476
+slug-0.6.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
+SHA-256 670b14f7e3237029d48e55e0746e26dab01ecd876224ec07dba75cc0d32e8832
 before extraction. This value matches both release asset metadata and SHA256SUMS.
 The full archive includes the core/filesystem/TCP native libraries and the
 Markdown/Mustache modules. Its layout is bin/slug, lib/, and clutch/.

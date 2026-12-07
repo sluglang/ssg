@@ -11,13 +11,13 @@ val templates = import("ssg.templates")
 val data = import("ssg.data")
 val {each, contains} = import("slug.std")
 
-export type Package = {root:str, name:str, version:str, manifest:map, files:list<str>}
+export type Package = {root:str, name:str, version:str, manifest:map<str, any|nil>, files:list<str>}
 
-val fail = fn(source:str, message:str) {
+val fail = fn(source:str, message:str):never {
     throw Error {type: "ssg.theme", code: "SSG-THEME-001", msg: "$source: $message", data: {source: source}}
 }
 
-val known = fn(value:map, allowed:list<str>, source:str):nil {
+val known = fn(value:map<str, any|nil>, allowed:list<str>, source:str):nil {
     each(strings.sort(keys(value)), fn(key:str) {
         if (!contains(allowed, key)) { fail(source, "unknown theme property: $key") }
     })
@@ -51,23 +51,27 @@ val versioned = fn(value:str):bool {
     go(0)
 }
 
-val manifest = fn(source:str, text:str):map {
+val manifest = fn(source:str, text:str):map<str, any|nil> {
     defer onerror(error) {
         match error {
             {type: "ssg.theme"} => throw error
             _ => throw Error {type: "ssg.theme", code: "SSG-THEME-002", msg: "$source: invalid theme manifest", data: {source: source}, cause: error}
         }
     }
-    val value = toml.parse(text)
+    val value:map<str, any|nil> = toml.parse(text)
     known(value, ["format", "context", "name", "version", "description", "license", "defaults", "markdown", "features"], source)
     if (value.format != 1 || value.context != 1) { fail(source, "supported theme format and template context are both 1") }
     match value.name { name:str => { if (!identifier(name)) { fail(source, "name requires lowercase letters, digits and hyphens") } }; _ => fail(source, "name must be a string") }
     match value.version { version:str => { if (!versioned(version)) { fail(source, "version requires major.minor.patch numbers") } }; _ => fail(source, "version must be a string") }
     each(["description", "license"], fn(key:str) {
-        match value[key] { nil => nil; text:str => nil; _ => fail(source, "$key must be a string") }
+        match value[key] {
+            nil => nil
+            _:str => nil
+            _ => fail(source, "$key must be a string")
+        }
     })
     each(["defaults", "markdown", "features"], fn(key:str) {
-        val table = match value[key] { nil => {}; table:map => table; _ => fail(source, "$key must be a table") }
+        val table = match value[key] { nil => {}; table:map => table as map<str, any|nil>; _ => fail(source, "$key must be a table") }
         known(table, if (key == "defaults") { ["template"] } else if (key == "markdown") { ["highlight", "heading_ids"] } else { ["search"] }, source)
         each(strings.sort(keys(table)), fn(property:str) {
             if (key == "defaults") {
@@ -138,7 +142,7 @@ export val load = fn(directory:str):Package {
     checkPaths(files, root)
     val value = manifest(root + "/theme.toml", io.text(root + "/theme.toml"))
     var total = 0
-    var selections:list<map> = []
+    var selections:list<templates.Selection> = []
     each(files, fn(file:str) {
         val path = fs.join([root, file])
         total = total + len(io.read(path, 8388608))
@@ -154,12 +158,14 @@ export val load = fn(directory:str):Package {
             }
         }
     })
-    val defaults:map = value.defaults ?? {}
-    val selected:str = defaults.template ?? "default"
+    val selected = match value.defaults {
+        {template: template:str} => template
+        _ => "default"
+    }
     if (!contains(files, "templates/" + selected + ".mustache")) { fail(root, "missing default theme layout: $selected") }
     templates.prepare(root + "/templates", selections)
     data.load(root + "/data")
-    {root: root, name: value.name, version: value.version, manifest: value, files: files}
+    {root: root, name: value.name as str, version: value.version as str, manifest: value, files: files}
 }
 
 export val pack = fn(directory:str, destination:str):nil {
@@ -170,7 +176,7 @@ export val pack = fn(directory:str, destination:str):nil {
     io.safe(output)
     io.safe(output + ".ssg-stage")
     if (fs.stat(output) != nil || fs.stat(output + ".ssg-stage") != nil) { fail(output, "bundle or staging file already exists") }
-    var files:list<map> = []
+    var files:list<{path:str, sha256:str, hex:str}> = []
     each(package.files, fn(file:str) {
         val content = io.read(fs.join([package.root, file]), 8388608)
         files = files :+ {path: file, sha256: hash.hex(hash.sha256Of(content)), hex: bytes.toHex(content)}
@@ -189,18 +195,18 @@ export val unpack = fn(bundle:str, destination:str):Package {
     io.safe(output + ".ssg-theme-stage")
     if (fs.stat(output) != nil || fs.stat(output + ".ssg-theme-stage") != nil) { fail(output, "theme destination or staging directory already exists") }
     val document = match json.parseStrict(strings.fromBytes(io.read(source, 34603008)), {maxDepth: 8}) {
-        value:map => value
+        value:map => value as map<str, any|nil>
         _ => fail(source, "expected a theme bundle object")
     }
     known(document, ["format", "version", "files"], source)
     if (document.format != "ssg-theme" || document.version != 1) { fail(source, "unsupported theme bundle format/version") }
     val entries = match document.files { values:list => values; _ => fail(source, "bundle files must be a list") }
     if (len(entries) > 256) { fail(source, "bundle exceeds 256 files") }
-    var decoded:list<map> = []
+    var decoded:list<{path:str, content:bytes}> = []
     var names:list<str> = []
     var total = 0
     each(entries, fn(item:any|nil) {
-        val entry = match item { value:map => value; _ => fail(source, "invalid bundle file record") }
+        val entry = match item { value:map => value as map<str, any|nil>; _ => fail(source, "invalid bundle file record") }
         known(entry, ["path", "sha256", "hex"], source)
         val path = match entry.path { value:str => value; _ => fail(source, "bundle path must be a string") }
         val hex = match entry.hex { value:str => value; _ => fail(source, "bundle content must be hexadecimal") }
@@ -217,7 +223,7 @@ export val unpack = fn(bundle:str, destination:str):Package {
     fs.makeDirectory(stage)
     var published = false
     defer { if (!published) { fs.removeAll(stage) } }
-    each(decoded, fn(entry:map) { io.write(fs.join([stage, entry.path]), entry.content) })
+    each(decoded, fn(entry:{path:str, content:bytes}) { io.write(fs.join([stage, entry.path]), entry.content) })
     val package = load(stage)
     fs.rename(stage, output)
     published = true

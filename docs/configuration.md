@@ -147,8 +147,11 @@ paths.output; --config selects a file instead of site.toml. Known invalid
 field types are errors even if an override would replace the value.
 CLI --drafts enables build.drafts. Library callers may override drafts with
 true or false; an invalid build.drafts type remains an error even when overridden.
-Typed configuration is exported as ssg.config.SiteConfig. Typed SourceDocument,
-Page, and SiteModel contracts are described in [content](content.md).
+Slug 0.6.0 checks the exported `ssg.config.SiteConfig` and `ssg.site.Plan`
+records across module imports. The `site` field retains custom metadata for
+templates. Slug callers can narrow that metadata to their own record shape with
+`match` or `as`. The SourceDocument, Page, and SiteModel contracts are
+described in [content](content.md).
 Section, route, and registry contracts are described in [sections](sections.md)
 and [routes](routes.md).
 

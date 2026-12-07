@@ -30,10 +30,29 @@ use `/** ... */`, with `*` at the start of each non-empty content line.
 
 Common annotations are `num`, `str`, `bool`, `bytes`, `nil`, `list<T>`,
 `map<K, V>`, and unions such as `str|nil`. `any` excludes `nil`; `any|nil`
-includes every value. `fn<R, P1, ...>` puts the result type first.
-Annotations check values; they do not coerce them. A `var`'s inferred type
-constrains later assignments, so annotate a binding that intentionally holds
-several kinds of value.
+includes every value. `fn<R, P1, ...>` puts the result type first. A
+function that always throws returns `never`, `fn(msg:str):never`, and a call
+to it ends its block as `throw` does.
+Annotations do not coerce values. A `var`'s inferred type constrains later
+assignments, so annotate a binding that intentionally holds several kinds of
+value.
+
+Slug is strictly typed: every value has a static type, inferred or annotated,
+or the program does not compile. Annotate a parameter whose uses do not show
+its type (`untyped_parameter`): `fn(x) { x / 2 }` is inferred as `num`, but
+`fn(a, b) { a + b }` needs `a:num, b:num` or the like. A function literal
+written where a function type is expected (an argument, an annotated binding,
+a typed field or element, or a declared result) takes its parameter types from
+it, so leave those unannotated: with `entries:list<{path: str}>`,
+`each(entries, fn(entry) { entry.path })` makes `entry` a `{path: str}`, and
+`val f:fn<num, str> = fn(s) { len(s) }` makes `s` a `str`. A recursive
+function's result comes from the paths that do not recurse:
+`val fib = fn(n) { if (n < 2) { n } else { fib(n - 2) + fib(n - 1) } }` gives
+`num`, unannotated. Annotate a declaration
+from an empty literal, `var seen:list<str> = []`. A value of type `any|nil`,
+as an element of a bare `list` or `map`, a caught error, or parsed JSON, is
+narrowed with `match`, a nil test, or `as` before it is used, passed to a
+typed parameter, or returned (`unnarrowed_any`, `type_mismatch`).
 
 ```slug
 val display = fn(value:str|nil):str {
@@ -49,8 +68,22 @@ println(display("ready"))
 Match cases use `=>` and are separated by newlines or semicolons. `_` is a
 wildcard; ordinary names bind values, rather than comparing to an existing
 variable. Use a pinned pattern (`^name`) to compare to an existing value.
-Type constraints such as `items:list` narrow a case's value. Cover all possible
-inputs; use a deliberate fallback when the input is open-ended.
+Type constraints such as `items:list` narrow a case's value. A match must
+cover every value its subject may have, or it does not compile: `[]` and
+`[h, ...t]` cover a list, and a binding or `_` covers the rest. End a match
+of an open-ended value, as a map or `any|nil`, with `_ => nil` when the
+rest should give `nil`. A tag test in
+`slug.std`'s `filter` or `find` narrows what they give, so `filter(events,
+fn(e) { e.kind == "war" })` is a list of the `"war"` events.
+
+A generic function's type parameter may be bounded by a record type, so the
+function can read and set those fields and still give back the caller's own
+record: `val shift = fn<T:{x: num}>(p:T):T { p + {x: p.x + 1} }`.
+
+`value as Type` converts a value from outside the type system, such as parsed
+JSON, to a type, checking it deeply and throwing `annotation_mismatch` when it
+is not one: `val config = json.parse(text) as {name: str, port: num}`. Use it
+at boundaries; use `match` when a mismatch should be handled rather than thrown.
 
 ## Immutable collections and records
 
@@ -59,7 +92,7 @@ val original = [1, 2]
 val appended = original :+ 3
 val combined = original + [3, 4]
 val user = {name: "Slug", active: true}
-val updated = user copy { active: false }
+val updated = user + { active: false }
 val field = "score"
 val scores = {[field]: 7}
 println([original, appended, combined])
@@ -67,12 +100,14 @@ println([user.active, updated.active, scores["absent"] ?? 0])
 ```
 
 Lists and maps are immutable values. Appending (`:+`), concatenating lists
-(`+`), merging maps (`+`), removing a map key (`-`), and `copy` return new
-values. Retain the result or reassign a `var`. A right-hand map merge overwrites
+(`+`), merging maps (`+`), and removing a map key (`-`) return new
+values; `+` also sets a struct's fields, as `user + { active: false }`. Retain the result or reassign a `var`. A right-hand map merge overwrites
 matching keys. Map order is unspecified. A missing map key returns `nil`.
 `??` evaluates its fallback only for `nil`, preserving `false`, `0`, and `""`.
 
-Bare map keys are strings: `{name: value}`. Computed keys need brackets:
+Bare map keys are strings: `{name: value}`, and `{nil: 1}` has the key `"nil"`;
+but `true`, `false`, and numbers are keys of their own type, so a table of
+keywords is written `{"true": ..., "false": ...}`. Computed keys need brackets:
 `{[key]: value}`. Dot access reads string keys; there is no implicit receiver
 when calling a function held in a map. Lists, strings, and bytes support negative
 indices and slices such as `[1:3]`. String positions count Unicode scalars.
@@ -85,11 +120,13 @@ type Named = {name: str}
 val label = fn(value:Named):str { value.name }
 val User = struct { name:str, active:bool = true }
 val user = User { name: "Slug" }
-val disabled = user copy { active: false }
+val disabled = user + { active: false }
 println(label(disabled))
 ```
 
-`struct<User>` denotes instances of that particular schema. Declare shared
+`struct<User>` denotes instances of that particular schema. `+` on a struct
+checks each field it sets against the schema and keeps the schema. It binds
+less tightly than `.`, so read a field of the result as `(user + { active: false }).active`. Declare shared
 schemas once at module level. Defaults evaluate when the schema is created.
 
 ## Repetition and pipelines
@@ -129,7 +166,10 @@ println(safe())
 enclosing scope exits. `defer onsuccess` runs only after success.
 `defer onerror(error)` recovers if its handler completes without throwing;
 its result becomes the function result. A handler that only logs must end
-with `throw error` to preserve failure. Slug has no `try`/`catch` syntax.
+with `throw error` to preserve failure. What it catches is `any|nil`:
+match its shape, as `match error { {type: "io", msg: m} => ...; _ => throw
+error }`, so errors it does not name keep propagating. Slug has no
+`try`/`catch` syntax.
 For expected invalid input, consider an explicit result value instead of
 recovering from an unrelated runtime fault.
 

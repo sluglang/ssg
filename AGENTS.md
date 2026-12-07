@@ -12,8 +12,8 @@ failures before changing the environment.
 ## Project details
 
 - Purpose: generate deterministic static HTML from Markdown; see docs/ssg-brief.md.
-- Runtime: existing $SLUG_HOME/target/release/slug, full build, currently 0.1.0.
-  Audited source checkout: 7901e9a963ad951f89890fe036c5d5d758ec3eaf.
+- Runtime: existing $SLUG_HOME/target/release/slug, Slug 0.6.0 full build.
+  Verified with the installed runner and source checkout 0ca362aaf7f105ca64a7c4d8423fc8cb901492c7.
 - Required clutches: slug.core, slug.io.fs, slug.text.markdown, slug.text.mustache;
   matching installed native filesystem library. Current filesystem support is POSIX.
 - Source: src/main.slug handles CLI input/output; src/ssg/paths.slug validates
@@ -83,13 +83,12 @@ failures before changing the environment.
 - CI: client.yml runs hosted client checks on push/PR. website.yml automatically
   verifies/deploys pushes to master that change website/**, including PR merges.
   Manual dispatch on master remains available with deploy=false by default.
-  It uses ubuntu-24.04. The user selected
-  the complete Slug v0.5.0 Linux release for this disposable runner. Verify archive
-  SHA-256 2feef61d9e72282ce0bf37b67b2ca6d6c05e582b5dd8c1f8a8426aa17938b476
+  It uses ubuntu-24.04 and the complete Slug v0.6.0 Linux release. Verify archive
+  SHA-256 670b14f7e3237029d48e55e0746e26dab01ecd876224ec07dba75cc0d32e8832
   before unpacking; use bin/slug and --runtime-layout release in CI. No source
   build/staging is needed. Local commands still use the existing checkout runtime.
   Pages metadata selects site-github.toml (/ssg) or site.toml (custom root).
-  GitHub CLI authentication is available. Verification run 46170713437 and
+  GitHub CLI authentication is available. The original v0.5.0 verification run 46170713437 and
   deployment run 46170781090 passed; POC live at https://sluglang.github.io/ssg/.
   See docs/website-ci.md for repeating the remote checks.
 - Scope and known gaps: README.md and docs/library-capabilities.md.

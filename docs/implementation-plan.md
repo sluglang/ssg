@@ -1,13 +1,13 @@
 # Implementation plan
 
-Last reviewed: 2026-11-28.
+Last reviewed: 2026-12-06.
 
 The [brief](ssg-brief.md) defines intended behavior. This checklist tracks
 delivery against it; it does not make the entire brief part of the current
 implementation. Checked items have implementation or recorded verification.
 Unchecked items remain work, including acceptance checks.
 
-Current position: milestones 2–4 are complete. The current local gate passes 194 Slug tests and 16 browser-client tests.
+Current position: milestones 2–4 are complete. The current local gate passes 195 Slug tests and 16 browser-client tests.
 The user resumed GitHub Pages publishing as a POC and selected the complete
 Slug v0.5.0 release. Verification and deployment passed; the POC is live at
 https://sluglang.github.io/ssg/ with HTTPS enforced.
@@ -28,6 +28,14 @@ Content composition increment:
 - [x] Reject publication/staging/backup overlap with mount roots and retain non-writing check/failure-preservation guarantees.
 - [x] Watch mounted files, ignore excluded-file changes, recover from collisions, and reconfigure workspace subscriptions after mount changes.
 - [x] Dogfood a local website/content/docs/index.md beside 17 mounted public root docs/ guides, with root/subpath artifact checks.
+
+Slug 0.6.0 migration:
+
+- [x] Type the CLI, build plan, template context, theme tooling, and preview callbacks.
+- [x] Keep source-aware errors, custom metadata, and deterministic root/subpath builds covered.
+- [x] Verify live preview and macOS native watch with the installed 0.6.0 runner.
+- [x] Pin the official 0.6.0 Linux archive and verify its published checksum.
+- [ ] Verify the updated Pages workflow on a hosted runner.
 
 ## How to maintain this plan
 

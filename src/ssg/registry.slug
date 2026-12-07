@@ -4,13 +4,14 @@ val content = import("ssg.content")
 val routes = import("ssg.routes")
 val {each} = import("slug.std")
 
+export type OutputPath = {path:str, source:str|nil}
 export type Asset = {source:str, output:str}
 export type Entry = {kind:str, source:str, route:str, output:str}
 export type Registry = {
     bySource:map<str, routes.Route>, byRoute:map<str, Entry>, entries:list<Entry>,
 }
 
-val collision = fn(source:str, related:str, message:str) {
+val collision = fn(source:str, related:str, message:str):never {
     throw Error {
         type: "ssg.validation", code: "SSG-ROUTE-002", msg: "$source: $message (also produced by $related)",
         data: {source: source, related_source: related},
@@ -18,16 +19,16 @@ val collision = fn(source:str, related:str, message:str) {
 }
 
 // Also reject ASCII case-only conflicts so builds are portable to macOS filesystems.
-export val validateOutputs = fn(entries:list<map>):nil {
-    var destinations:list<map> = []
-    each(entries, fn(entry:map) {
+export val validateOutputs = fn(entries:list<OutputPath>):nil {
+    var destinations:list<{key:str, path:str, source:str}> = []
+    each(entries, fn(entry:OutputPath) {
         val destination:str = entry.path
         val source = entry.source ?? destination
         if (paths.normalize(destination) != destination || paths.starts(destination, "/") || destination == ".") {
             paths.fail("unsafe output path: $destination")
         }
         val key = strings.lower(destination)
-        each(destinations, fn(previous:map) {
+        each(destinations, fn(previous:{key:str, path:str, source:str}) {
             if (previous.key == key || paths.starts(previous.key, key + "/") || paths.starts(key, previous.key + "/")) {
                 collision(source, previous.source, "conflicting output paths: ${previous.path} and $destination")
             }
@@ -61,7 +62,7 @@ export val build = fn(pages:list<content.Page>, assets:list<Asset>, generated:li
         {kind: "builtin", source: "<built-in stylesheet>", route: "/assets/ssg.css", output: "assets/ssg.css"},
         {kind: "ownership", source: "<output ownership marker>", route: "", output: ".ssg-output"},
     ]
-    var outputs:list<map> = []
+    var outputs:list<OutputPath> = []
     each(entries, fn(entry:Entry) {
         if (entry.route != "") {
             val existing = byRoute[entry.route]

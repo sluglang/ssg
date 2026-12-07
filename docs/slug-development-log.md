@@ -2155,3 +2155,29 @@ git diff --check
 
 No commit, push, or deployment was performed; hosted compatibility with the
 workflow's existing pinned release has not been reverified.
+
+## Slug 0.6.0 strict typing migration — 2026-12-06
+
+The configured full runner reported `slug-vm 0.6.0`. The local Slug source
+checkout was `0ca362aaf7f105ca64a7c4d8423fc8cb901492c7`. The application CLI
+initially failed with `type_mismatch` because a bare `list` exposed arguments as
+`any|nil`. Imported modules also reported missing types when a dependency
+failed to check. Compiling the individual modules isolated the source errors.
+Typed records now carry build plans and rendering contexts. The CLI uses
+`list<str>`, and the preview and watch layers declare their callback signatures.
+
+Parsed TOML/JSON and thrown values need narrowing at the point of use. A
+parameterized map pattern such as `values:map<str, json.Json>` was rejected
+as an uncheckable match constraint. The application matches the map shape and
+uses a checked conversion where the parser guarantees string keys. Diagnostic
+tests match nested cause records structurally because `cause:map` missed
+standard `Error` struct values. The Mustache walker uses the installed
+`mustache.Template` and narrows its node variants by tag. These changes use
+the current library contracts and require no upstream changes.
+
+The native watch integration initially reported `native.io` with errno 5
+inside the sandbox. The approved run outside the sandbox passed the macOS
+FSEvents scenarios. The complete website verifier and live preview checks
+also passed. The Pages workflow now pins the official v0.6.0 archive digest
+from both GitHub release metadata and `SHA256SUMS`. Hosted execution of that
+pin is pending.

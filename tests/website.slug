@@ -4,14 +4,13 @@ val strings = import("slug.string")
 val {each} = import("slug.std")
 val {find} = import("support")
 
-val textFile = fn(plan:map, path:str):str {
+val textFile = fn(plan:site.Plan, path:str):str {
     var result:str|nil = nil
-    each(plan.entries, fn(entry:map) {
+    each(plan.entries, fn(entry:site.Output) {
         if (entry.path == path) {
             match entry.content {
                 text:str => { result = text }
                 data:bytes => { result = strings.fromBytes(data) }
-                _ => throw Error {type: "test.failure", msg: "expected text output: $path"}
             }
         }
     })

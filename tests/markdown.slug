@@ -60,7 +60,7 @@ export val updatedStandardLibraryContracts = fn() {
     std.each(["nothing", "disabled", "zero", "empty"], fn(key:str) { test.assertTrue(std.hasKey(values, key)) })
     test.assertFalse(std.hasKey(values, "absent"))
     val original = [{rank: 2, name: "b"}, {rank: 1, name: "first"}, {rank: 1, name: "second"}]
-    val ordered = std.sort(original, fn(a:map, b:map):bool { a.rank < b.rank })
-    test.assertEqual(std.map(ordered, fn(item:map):str { item.name }), ["first", "second", "b"])
+    val ordered = std.sort(original, fn(a, b):bool { a.rank < b.rank })
+    test.assertEqual(std.map(ordered, fn(item):str { item.name }), ["first", "second", "b"])
     test.assertEqual(original[0].name, "b")
 }

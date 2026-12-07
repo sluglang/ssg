@@ -59,12 +59,13 @@ export val missingLinksHaveOriginalDocumentLocations = fn() {
     io.write(root + "/index.md", "+++\r\ntitle='Home'\r\n+++\r\n# Hé\r\n\r\n> [missing][ref]\r\n\r\n[ref]: gone.md\r\n")
     val verify = fn() {
         defer onerror(error) {
-            test.assertEqual(error.type, "ssg.link")
-            test.assertEqual(error.code, "SSG-LINK-002")
-            test.assertEqual(error.data.source, root + "/index.md")
-            test.assertEqual(error.data.url, "gone.md")
-            test.assertEqual(error.data.line, 6)
-            test.assertEqual(error.data.column, 3)
+            val failure = error as {type:str, code:str, data:{source:str, url:str, line:num, column:num}}
+            test.assertEqual(failure.type, "ssg.link")
+            test.assertEqual(failure.code, "SSG-LINK-002")
+            test.assertEqual(failure.data.source, root + "/index.md")
+            test.assertEqual(failure.data.url, "gone.md")
+            test.assertEqual(failure.data.line, 6)
+            test.assertEqual(failure.data.column, 3)
             return nil
         }
         site.plan(site.discover(site.load(root)))

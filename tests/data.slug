@@ -53,10 +53,10 @@ export val duplicateFileKeysAndDirectoryPrefixes = fn() {
         io.write(root + "/data/item.toml", "version = 'duplicate'")
         val failure = test.assertThrows(fn() { data.load(root + "/data") }, "ssg.data")
         match failure {
-            {code: code, data: detail} => {
+            {code: code, data: detail:map} => {
                 test.assertEqual(code, "SSG-DATA-003")
-                test.assertTrue(find(detail.source, "item.toml") != nil)
-                test.assertTrue(find(detail.related_source, "item.json") != nil)
+                test.assertTrue(find(detail.source as str, "item.toml") != nil)
+                test.assertTrue(find(detail.related_source as str, "item.json") != nil)
             }
             _ => test.fail("expected both data producers")
         }
@@ -74,11 +74,11 @@ export val duplicateObjectKeysAndMalformedJsonAreRejected = fn() {
         io.write(root + "/data/value.json", text)
         val failure = test.assertThrows(fn() { data.load(root + "/data") }, "ssg.data")
         match failure {
-            {code: code, data: detail, cause: cause} => {
+            {code: code, data: detail:map, cause: {type: causeType}} => {
                 test.assertEqual(code, "SSG-DATA-002")
                 test.assertEqual(detail.source, root + "/data/value.json")
-                test.assertTrue(detail.location.offset >= 0)
-                test.assertEqual(cause.type, "json.parse")
+                test.assertTrue((detail.location as {offset:num}).offset >= 0)
+                test.assertEqual(causeType, "json.parse")
             }
             _ => test.fail("expected JSON source and cause")
         }
@@ -92,11 +92,11 @@ export val malformedTomlRetainsParserLocation = fn() {
     io.write(root + "/data/value.toml", "title = 'Valid'\nversion =")
     val failure = test.assertThrows(fn() { data.load(root + "/data") }, "ssg.data")
     match failure {
-        {code: code, data: detail, cause: cause} => {
+        {code: code, data: detail:map, cause: {type: causeType}} => {
             test.assertEqual(code, "SSG-DATA-002")
             test.assertEqual(detail.source, root + "/data/value.toml")
-            test.assertEqual(detail.location.line, 2)
-            test.assertEqual(cause.type, "toml.parse")
+            test.assertEqual((detail.location as {line:num}).line, 2)
+            test.assertEqual(causeType, "toml.parse")
         }
         _ => test.fail("expected TOML source and cause")
     }

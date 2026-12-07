@@ -6,7 +6,7 @@ val inspection = import("ssg.inspection")
 val registry = import("ssg.registry")
 val {each, filter, sort} = import("slug.std")
 
-val fail = fn(source:str, message:str) {
+val fail = fn(source:str, message:str):never {
     throw Error {type: "ssg.index", code: "SSG-INDEX-001", msg: "$source: $message", data: {source: source}}
 }
 
@@ -29,7 +29,7 @@ val eligible = fn(pages:list<content.Page>, source:str):list<content.Page> {
 }
 
 export val search = fn(pages:list<content.Page>, analyses:map<str, inspection.Inspection>, source:str):str {
-    var rows:list<map> = []
+    var rows:list<{title:str, url:str, description:str, headings:list<str>, text:str}> = []
     var total = 0
     each(eligible(pages, source), fn(page:content.Page) {
         val inspected = analyses[page.source]

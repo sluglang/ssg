@@ -12,7 +12,7 @@ val {each, contains} = import("slug.std")
 export type Page = {
     source:str, origin:str, markdown:str, bodyLine:num, title:str, description:str,
     template:str, templateSource:str, section:str, order:num|nil, draft:bool, hidden:bool, tags:list<str>, aliases:list<str>,
-    metadata:map, route:str, url:str, canonical_url:str, output:str,
+    metadata:map<str, any|nil>, route:str, url:str, canonical_url:str, output:str,
 }
 
 export val title = fn(source:str, markdownSource:str):str {
@@ -30,7 +30,7 @@ export val title = fn(source:str, markdownSource:str):str {
     heading ?? paths.basename(source)[0:len(paths.basename(source)) - 3]
 }
 
-val text = fn(raw:map, key:str, fallback:str, source:str):str {
+val text = fn(raw:map<str, any|nil>, key:str, fallback:str, source:str):str {
     match raw[key] {
         nil => fallback
         value:str => value
@@ -38,7 +38,7 @@ val text = fn(raw:map, key:str, fallback:str, source:str):str {
     }
 }
 
-val boolean = fn(raw:map, key:str, source:str):bool {
+val boolean = fn(raw:map<str, any|nil>, key:str, source:str):bool {
     match raw[key] {
         nil => false
         value:bool => value
@@ -46,7 +46,7 @@ val boolean = fn(raw:map, key:str, source:str):bool {
     }
 }
 
-val stringList = fn(raw:map, key:str, source:str):list<str> {
+val stringList = fn(raw:map<str, any|nil>, key:str, source:str):list<str> {
     val values = match raw[key] {
         nil => []
         items:list => items
@@ -94,7 +94,7 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
         _ => diagnostic.content(source, "order", "expected an integer")
     }
     val recognized = ["title", "description", "template", "url", "order", "draft", "hidden", "tags", "aliases"]
-    var metadata:map = {}
+    var metadata:map<str, any|nil> = {}
     each(strings.sort(keys(raw)), fn(key:str) {
         if (!contains(recognized, key)) { metadata = metadata + {[key]: raw[key]} }
     })

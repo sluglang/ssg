@@ -1,3 +1,4 @@
+val registry = import("ssg.registry")
 val test = import("slug.test")
 val fs = import("slug.io.fs")
 val io = import("ssg.io")
@@ -17,7 +18,7 @@ export val localAssetsPreservePathsBytesAndSuffixes = fn() {
     val plan = site.plan(site.discover(site.load(root)))
     test.assertEqual(fs.stat(root + "/dist"), nil)
     var copies = 0
-    each(plan.entries, fn(entry:map) { if (entry.path == "guide/files/chart.bin") { copies = copies + 1 } })
+    each(plan.entries, fn(entry:site.Output) { if (entry.path == "guide/files/chart.bin") { copies = copies + 1 } })
     test.assertEqual(copies, 1)
     site.write(plan)
     test.assertEqual(io.read(root + "/dist/guide/files/chart.bin"), bytes)
@@ -54,7 +55,7 @@ export val localAssetsJoinGeneratedUrlAndMenuRegistry = fn() {
     io.write(root + "/content/guide/index.md", "# Guide\n\n[File](manual.pdf)")
     io.write(root + "/content/guide/manual.pdf", "pdf bytes")
     val plan = site.plan(site.discover(site.load(root)))
-    test.assertEqual(plan.registry.byRoute["/guide/manual.pdf"].kind, "asset")
+    test.assertEqual((plan.registry.byRoute["/guide/manual.pdf"] as registry.Entry).kind, "asset")
     site.write(plan)
     test.assertTrue(find(io.text(root + "/dist/index.html"), 'href="/guide/manual.pdf?dl=1"') != nil)
     // Root URLs alone do not opt an otherwise unreferenced file into publication.
@@ -72,7 +73,7 @@ export val localAssetCollisionsUseCompleteDestinationRegistry = fn() {
         {front: "", local: "assets/logo.bin", global: "logo.bin"},
         {front: "url='/Download.html'", local: "download.html", global: ""},
         {front: "url='/a/b/'", local: "a", global: ""},
-    ], fn(example:map) {
+    ], fn(example:{front:str, local:str, global:str}) {
         val root = temporaryProject()
         defer { fs.removeAll(root) }
         val front = if (example.front == "") { "" } else { "+++\n${example.front}\n+++\n" }
@@ -81,8 +82,9 @@ export val localAssetCollisionsUseCompleteDestinationRegistry = fn() {
         if (example.global != "") { io.write(root + "/assets/" + example.global, "global bytes") }
         val verify = fn() {
             defer onerror(error) {
-                test.assertEqual(error.type, "ssg.validation")
-                test.assertEqual(error.code, "SSG-ROUTE-002")
+                val failure = error as {type:str, code:str}
+                test.assertEqual(failure.type, "ssg.validation")
+                test.assertEqual(failure.code, "SSG-ROUTE-002")
                 return nil
             }
             site.plan(site.discover(site.load(root)))
@@ -160,7 +162,7 @@ export val globalAndLocalIdenticalProducersAreCopiedOnce = fn() {
     io.write(root + "/content/assets/shared.txt", "shared")
     val plan = site.plan(site.discover(site.load(root)))
     var copies = 0
-    each(plan.entries, fn(entry:map) { if (entry.path == "assets/shared.txt") { copies = copies + 1 } })
+    each(plan.entries, fn(entry:site.Output) { if (entry.path == "assets/shared.txt") { copies = copies + 1 } })
     test.assertEqual(copies, 1)
     site.write(plan)
     test.assertEqual(io.text(root + "/dist/assets/shared.txt"), "shared")

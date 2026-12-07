@@ -2,7 +2,7 @@ val site = import("ssg.site")
 val cli = import("ssg.cli")
 val {each} = import("slug.std")
 
-val main = fn(args:list):num {
+val main = fn(args:list<str>):num {
     val options = cli.parse(args)
     if (options.help) { println(cli.help); return 0 }
     if (options.command == "init") {
@@ -32,7 +32,7 @@ val main = fn(args:list):num {
         defer { close(stop) }
         watch.serve(options.project, options.overrides, options.port, stop, fn(url:str) {
             println("Preview: $url (watching; Ctrl-C to stop)")
-        }, fn(event:map) {
+        }, fn(event:watch.Event) {
             if (event.kind == "error") { println("Rebuild failed; keeping last successful preview: ${event.error}") }
             else if (event.kind == "warning") { println("Warning: ${event.message}") }
             else if (event.kind == "rebuilding") { println("Rebuilding...") }

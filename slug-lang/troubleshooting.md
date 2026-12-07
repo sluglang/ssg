@@ -1,7 +1,7 @@
 # Troubleshooting a Slug application
 
 Start with the smallest failing application command. Run it from the documented
-working directory with the existing `$SLUG_HOME/target/release/slug`. Preserve
+working directory with the existing runner the application records. Preserve
 its arguments, exit status, and diagnostic location. Fix the first relevant
 source error before investigating downstream behavior.
 
@@ -13,10 +13,11 @@ cannot support the task, report what is missing and ask how to proceed.
 
 | Symptom | What to check | Next step |
 |---|---|---|
-| `SLUG_HOME` is unset, or the runner is missing or not executable | Check the existing environment and `test -x "$SLUG_HOME/target/release/slug"`. | Report the missing setting or executable and ask for the intended installation. Do not guess a location or fall back to `PATH` or a debug build. |
+| No runner is recorded, or it is missing or not executable | Check the recorded path with `test -x`: `<home>/bin/slug` for a release installation, `$SLUG_HOME/target/release/slug` for a source checkout (which needs `SLUG_HOME` set). | Report the missing setting or executable and ask for the intended installation. Do not guess a location or fall back to a different `slug` on `PATH` or a debug build. |
 | The shell cannot start the release runner | Check the exact executable path and shell error; confirm its platform matches the host. | Report the launch failure and obtain confirmation before changing the installation. |
 | The entry program cannot be read (`entry_read`) | Check `pwd` and the entry path supplied to the runner. | Run from the application directory or supply the correct entry path. |
 | An import cannot be found (`module_not_found`) | Check spelling, case, and the nearest `slug.toml`. `app.greeting` maps to `src/app/greeting.slug` in a project. | Put application modules under `src/`; inspect the installed library and clutch manifests for library modules. The project root itself is not an import search directory. |
+| Library imports fail from a release installation | Check whether `SLUG_HOME` is set to another directory; it takes precedence over the library beside `bin/`. | Unset `SLUG_HOME` or point it at the installation's `<home>`, with the user's confirmation. |
 | A module fails to load (`module`) | Read its nested diagnostic `cause`; the imported source may have a parse or type error. | Fix the reported module source or API use. Do not treat every module error as a missing installation. |
 | A clutch cannot activate, or a native library cannot load (`clutch`, sometimes `module`) | Inspect the named clutch's installed `clutch.toml`, platform library, and diagnostic. | Report the missing library, incompatible platform, or dependency. Obtain confirmation before staging clutches or changing the installation. |
 | An exported name or callable is unavailable | Read the installed module's exported declarations and exact signature. Compare its revision with this package's `VERSION`. | Use that installed API or report the capability gap. Upstream `main` may describe a newer API. |
@@ -28,12 +29,14 @@ cannot support the task, report what is missing and ask how to proceed.
 | Symptom | What to check | Next step |
 |---|---|---|
 | Parse error (`expected_syntax`, `invalid_argument_order`) | Read the first source location. Check commas between collection entries, `=` for named arguments, and parenthesized `if` conditions. | Compare the construct with [language.md](language.md). Repetition uses collection functions or `recur`, rather than `for` or `while`. |
-| A declaration or call fails type checking (`type_mismatch`, `no_matching_overload`, `annotation_mismatch`) | Inspect parameter order, annotations, nilability, and the function's final expression. | Narrow unions before using their values. An annotation checks a value; it does not convert it. Read the installed signature before changing caller types. |
+| A declaration or call fails type checking (`type_mismatch`, `no_matching_overload`, `annotation_mismatch`) | Inspect parameter order, annotations, nilability, and the function's final expression. | Narrow unions before using their values. An annotation does not convert a value; `as` does, checking it. Read the installed signature before changing caller types. |
+| A parameter or value has no type (`untyped_parameter`, `untyped_value`) | Read the location: it is where the type is lost, as an unannotated parameter used only in ways several types allow, a `var` declared from `[]` or `{}`, or a read of a field a record does not list. | Add the annotation the message suggests, as `fn(a:num, b:num)`, `var seen:list<str> = []`, or a field in the record type or schema. |
+| A value of type `any` is rejected (`unnarrowed_any`, or `type_mismatch` with "narrowed first") | The value is `any|nil`: an element of a bare `list` or `map`, a caught error, or a value from a bare `fn`. | Narrow it with `match` by type or shape, a nil test, or `value as Type`, or give its source a type, as `list<num>` for a bare `list`. |
 | A JSON value cannot be used as a map or list | `json.parse` returns the `Json` union, which includes scalars and `nil`. | Narrow with `match`, using a map or list type constraint and an explicit alternative for other shapes. |
-| A collection appears unchanged after an update | Check whether the returned value from `:+`, `+`, `-`, or `copy` was retained. | Bind the new value or assign it to a `var`. These operations do not mutate the original collection. |
+| A collection appears unchanged after an update | Check whether the returned value from `:+`, `+`, or `-` was retained. | Bind the new value or assign it to a `var`. These operations do not mutate the original collection. |
 | An assignment is rejected (`immutable_assignment`, `lost_update`) | Check whether the target is a `val`; for `lost_update`, inspect calls on the right side that can assign the same `var`. | Use `var` only when reassignment is intended. For a lost update, evaluate the call first, then read and update the binding. |
 | `recur` is rejected (`invalid_control_flow`) | Check whether further work follows it, including arithmetic around its result. | Move accumulated work into arguments so `recur(...)` is the final operation of the current function branch. |
-| A match is incomplete or a case is unreachable | Check `nil` and other members of the subject's union; check earlier catch-all patterns. | Cover the missing alternatives and put specific cases before general ones. A plain name binds; `^name` compares with an existing binding. |
+| A match is incomplete (`non_exhaustive_match`) or a case is unreachable | Check `nil` and other members of the subject's union, list lengths (`[]` and `[h, ...t]`), and map keys, which may be absent; check earlier catch-all patterns. | Cover the missing alternatives, or end with `_ => nil` when the rest should give `nil` (`_ => throw error` in an `onerror` handler), and put specific cases before general ones. A plain name binds; `^name` compares with an existing binding. |
 | A function named `main` is rejected or the expected entrypoint does not run | Check that it is local and top-level, with exactly one eligible signature: `fn()`, `fn(args:list)`, or `fn(args:map)`. | Correct its signature or call the ordinary function explicitly from the eligible entrypoint. Imported `main` functions are not invoked automatically. |
 | Output looks successful but the process exits nonzero | Inspect the final value returned by `main`; a number becomes an exit status. | End successful work with `nil`, an output call, or an intentional status. Fractional or out-of-range numbers produce `exit_status`. |
 | A failure disappears after logging or cleanup | Check `defer onerror`: completing its handler without throwing recovers from the error. | End an observation-only handler with `throw error`. Use ordinary `defer` for cleanup that must run on either outcome. |
@@ -56,7 +59,7 @@ cannot support the task, report what is missing and ask how to proceed.
 From the application directory, substitute its actual entry and arguments:
 
 ```sh
-"$SLUG_HOME/target/release/slug" --diagnostic-format=json src/main.slug
+slug --diagnostic-format=json src/main.slug
 ```
 
 The runner writes fatal JSON diagnostics to standard error. Program output

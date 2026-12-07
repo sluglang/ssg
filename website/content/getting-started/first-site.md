@@ -6,7 +6,7 @@ order = 10
 
 # Your first site
 
-This walkthrough uses the existing Slug installation and the SSG checkout. It does not run code from your Markdown.
+This walkthrough uses the existing Slug 0.6.0 installation and the SSG checkout. It does not run code from your Markdown.
 
 ## Create the content
 

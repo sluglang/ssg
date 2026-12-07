@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Require Slug 0.6.0. Migrate generator, theme tooling, and tests to strict
+  typing, and pin the 0.6.0 Linux release in the Pages workflow.
+
 - Add content mounts that merge external documents with local landing pages,
   preserving physical origins, relative links/assets, sections, navigation,
   search, and sitemaps. Reject duplicate logical files and unsafe publication

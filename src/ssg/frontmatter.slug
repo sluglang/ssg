@@ -4,15 +4,15 @@ val paths = import("ssg.paths")
 val diagnostic = import("ssg.diagnostics")
 
 export type SourceDocument = {
-    source:str, origin:str, markdown:str, bodyLine:num, frontmatter:map,
+    source:str, origin:str, markdown:str, bodyLine:num, frontmatter:map<str, toml.Toml>,
 }
 
 val delimiter = fn(line:str):bool { line == "+++" || line == "+++\r" }
 
-val parseMetadata = fn(source:str, text:str):map {
+val parseMetadata = fn(source:str, text:str):map<str, toml.Toml> {
     defer onerror(error) {
         match error {
-            {type: "toml.parse", msg: message, data: {line: line, column: column}} => {
+            {type: "toml.parse", msg: message, data: {line: line:num, column: column:num}} => {
                 // TOML line one is document line two, after the opening delimiter.
                 val documentLine = line + 1
                 throw Error {

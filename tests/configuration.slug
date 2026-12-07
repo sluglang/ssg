@@ -39,8 +39,9 @@ name = "Contributors"
 github = "sluglang"
 ')
     val config = site.load(root)
-    test.assertEqual(config.site.author, {name: "Contributors"})
-    test.assertEqual(config.site.social, {github: "sluglang"})
+    val extra = config.site as {author:{name:str}, social:{github:str}}
+    test.assertEqual(extra.author, {name: "Contributors"})
+    test.assertEqual(extra.social, {github: "sluglang"})
     test.assertEqual(config.site.base_path, "")
     site.build(root)
     val html = io.text(root + "/dist/index.html")
@@ -163,19 +164,19 @@ export val configDiagnostics = fn() {
     io.write(root + "/site.toml", "[site]\ntitle =")
     val syntax = test.assertThrows(fn() { site.load(root) }, "ssg.config")
     match syntax {
-        {code: code, data: data, cause: cause} => {
+        {code: code, data: data:map, cause: {type: causeType}} => {
             test.assertEqual(code, "SSG-CONFIG-002")
             test.assertEqual(data.source, root + "/site.toml")
-            test.assertEqual(data.location.line, 2)
-            test.assertTrue(data.location.column > 0)
-            test.assertEqual(cause.type, "toml.parse")
+            test.assertEqual((data.location as {line:num}).line, 2)
+            test.assertTrue((data.location as {column:num}).column > 0)
+            test.assertEqual(causeType, "toml.parse")
         }
         _ => test.fail("expected source-aware syntax error")
     }
     io.write(root + "/site.toml", "[paths]\noutput = 1")
     val invalid = test.assertThrows(fn() { site.load(root) }, "ssg.config")
     match invalid {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-CONFIG-001")
             test.assertEqual(data.source, root + "/site.toml")
             test.assertEqual(data.property, "paths.output")
@@ -260,6 +261,21 @@ export val cliParsingAndFailures = fn() {
         ["check", "--project", "a", "--project", "b"], ["build", "--unknown"],
         ["check", "extra"], ["build", "--drafts", "--drafts"],
     ], fn(args:list<str>) { test.assertThrows(fn() { cli.parse(args) }, "ssg.validation") })
+}
+
+@test
+export val cliThemeCommandsKeepTheirOperands = fn() {
+    test.assertTrue(cli.parse(["theme", "--help"]).help)
+    val checked = cli.parse(["theme", "check", "themes/slug-docs"])
+    test.assertEqual(checked.command, "theme-check")
+    test.assertEqual(checked.project, "themes/slug-docs")
+    val packed = cli.parse(["theme", "pack", "themes/slug-docs", "docs.ssg-theme"])
+    test.assertEqual(packed.command, "theme-pack")
+    test.assertEqual(packed.destination, "docs.ssg-theme")
+    val unpacked = cli.parse(["theme", "unpack", "docs.ssg-theme", "installed"])
+    test.assertEqual(unpacked.command, "theme-unpack")
+    test.assertEqual(unpacked.project, "docs.ssg-theme")
+    test.assertEqual(unpacked.destination, "installed")
 }
 
 @test

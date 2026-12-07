@@ -14,14 +14,14 @@ export type Node = {
     has_page:bool, has_children:bool, active:bool, ancestor:bool, children:list<Node>,
 }
 export type SectionInfo = {
-    path:str, parent:str, title:str, description:str, metadata:map, order:num|nil,
+    path:str, parent:str, title:str, description:str, metadata:map<str, any|nil>, order:num|nil,
     source:str, route:str, url:str, canonical_url:str, has_page:bool,
 }
 export type Breadcrumb = {
     path:str, source:str, title:str, route:str, url:str, has_page:bool, active:bool, ancestor:bool,
 }
 export type SectionContext = {
-    path:str, parent:str, title:str, description:str, metadata:map, order:num|nil,
+    path:str, parent:str, title:str, description:str, metadata:map<str, any|nil>, order:num|nil,
     source:str, route:str, url:str, canonical_url:str, has_page:bool,
     pages:list<Summary>, children:list<Node>,
 }

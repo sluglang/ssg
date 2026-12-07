@@ -9,7 +9,7 @@ need `lib/slug/test/runner.slug` to use it. Game, arcade, GPIO, and Markdown
 parser internals are outside this reference.
 No generation or synchronization automation is included.
 
-Use the existing `$SLUG_HOME/target/release/slug`. Compare unfamiliar APIs with
+Use the existing runner. Compare unfamiliar APIs with
 the installed source before relying on them: an older runner or library may
 not implement this snapshot. Do not download, build, substitute a runtime, or
 stage clutches without explicit user confirmation.
@@ -61,7 +61,7 @@ The runtime also supplies these operations, described in the
 | `cfg(key, default)` | Immutable configuration value or fallback; `key` is a string. Fallback-based string conversion is not validation. |
 | `int(value)` | Truncates a finite number toward zero. |
 | `stacktrace(error)` | A string for the active error; use inside its error handler. |
-| `describe(module, unexported = false)` | List of declaration metadata; initializes the named module. Unexported inspection requires permission. |
+| `describe(module, unexported = false)` | List of declarations, each `{name: str, exported: bool, mutable: bool, task: bool, documentation: str\|nil, tags: list<{name: str, arguments: list<any\|nil>}>, value: any\|nil}`; initializes the named module. Unexported inspection requires permission. |
 | `import("module.name")` | Module exports; module names and resolution are host-controlled. |
 | `asset("name")` | Compile-time embedded bytes from the owning project's or clutch's assets; requires a literal name. |
 
@@ -72,16 +72,17 @@ The runtime also supplies these operations, described in the
 ```text
 get = fn<K, V>(m:map<K, V>, k:K):V|nil
 hasKey = fn<K, V>(m:map<K, V>, k:K):bool
+must = fn<T>(value:T|nil, message:str = "expected a value, got nil"):T
 put = fn<K, V>(m:map<K, V>, k:K, v:V):map<K, V>
-remove = fn<K, V>(m:map<K, V>, k:any|nil):map<K, V>
+remove = fn<K, V>(m:map<K, V>, k:K):map<K, V>
 map = fn<T, U>(vs:list<T>, f:fn<U, T>, acc:list<U> = []):list<U>
 each = fn<T>(vs:list<T>, f:fn<any|nil, T>):nil
 filter = fn<T>(vs:list<T>, f:fn<bool, T>, acc:list<T> = []):list<T>
 reduce = fn<T, A>(vs:list<T>, v:A, f:fn<A, A, T>):A
-flatMap = fn<T>(vs:list<T>, f:fn<any|nil, T>):list
+flatMap = fn<T>(vs:list<T>, f:fn<any|nil, T>):list<any|nil>
 compact = fn<T>(xs:list<T|nil>, acc:list<T> = []):list<T>
 find = fn<T>(xs:list<T>, f:fn<bool, T>):T|nil
-contains = fn(xs:list, v:any|nil):bool
+contains = fn(xs:list<any|nil>, v:any|nil):bool
 sort = fn<T>(xs:list<T>, less:fn<bool, T, T>):list<T>
 any = fn<T>(xs:list<T>, f:fn<bool, T>):bool
 all = fn<T>(xs:list<T>, f:fn<bool, T>):bool
@@ -98,6 +99,8 @@ removes `nil`. `find` returns the first matching element or `nil`.
 `hasKey(m, k)` tests key presence, including keys whose value is `nil`, using
 normal map key equality. Invalid keys fail as they do for map indexing.
 `sort(xs, less)` preserves the element type and returns a stable sorted copy.
+`must(value)` returns a value known to be present as its non-`nil` type, and
+throws an `Error` of type `must` when it is `nil`.
 `less(a, b)` is true when `a` comes before `b`; use `fn(a, b) { a < b }` for
 ascending order. It must define a strict weak ordering; elements for which
 neither comes before the other keep their original order. Inconsistent
@@ -192,15 +195,16 @@ errors. See the source for each operation's range checks.
 ```text
 type Json = nil|bool|num|str|list<Json>|map<str, Json>
 DEFAULT_MAX_DEPTH = 1000
-parse = fn(text:str, options:map = {}):Json
-parseStrict = fn(text:str, options:map = {}):Json
+type Options = {maxDepth: num|nil}
+parse = fn(text:str, options:Options = {}):Json
+parseStrict = fn(text:str, options:Options = {}):Json
 stringify = fn(value:any|nil):str
 ```
 
 Narrow `Json` before using it as a list or map. `parseStrict` also rejects
 duplicate object keys at any depth. Parsing accepts `options.maxDepth`, a
-positive integer; unknown options or invalid depth settings throw
-`json.options`. Invalid syntax throws `json.parse`; excessive depth throws
+positive integer; another option is a compile error, and an invalid depth
+throws `json.options`. Invalid syntax throws `json.parse`; excessive depth throws
 `json.limit`. `stringify` produces compact JSON with map keys sorted, and
 throws `json.type` for unsupported values, including bytes, structs, enums,
 functions, or maps with non-string keys.
@@ -231,6 +235,7 @@ assertTrue = fn(value:any|nil, message:str = "expected true"):nil
 assertFalse = fn(value:any|nil, message:str = "expected false"):nil
 assertNear = fn(actual:num, expected:num, tolerance:num, message:str = "values are not close"):nil
 assertThrows = fn(work:fn, type:str|nil = nil):any|nil
+assertType = fn<T>(value:any|nil):T
 attempt = fn(work:fn):{threw: bool, value: any|nil}
 examples = fn(tag:{arguments: list}):list<{arguments: any|nil, expected: any|nil}>
 check = fn(function:fn, arguments:any|nil, expected:any|nil):Failure|nil
@@ -240,7 +245,9 @@ runTest = fn(function:fn):Failure|nil
 Assertions throw `test.failure` on failure; `fail` always throws. `assertTrue`
 and `assertFalse` compare to the exact boolean. `assertNear` uses absolute
 tolerance. `assertThrows` calls a zero-argument function and optionally checks
-the thrown value's `type`; it returns the payload. `attempt` catches a thrown
+the thrown value's `type`; it returns the payload. `assertType<T>(value)`, with
+the type as a type argument, checks that a value of type `any|nil` is a `T` and
+returns it as one; a value that is not fails the test with a type error. `attempt` catches a thrown
 value into `{threw: true, value}` or returns `{threw: false, value}`.
 
 `@test` marks a zero-argument function: throwing or returning `false` fails.
@@ -252,14 +259,17 @@ exit. Tags alone do not run tests. See [test wiring](getting-started.md#test-fun
 
 ## Application runner — `slug.test.runner`
 
-Installed source: `$SLUG_HOME/lib/slug/test/runner.slug`.
+Installed source: `lib/slug/test/runner.slug` in the Slug home.
 
 ```text
+type Declaration = {name: str, value: any|nil, tags: list<Tag>}
+type Tag = {name: str, arguments: list<any|nil>}
 run = fn(modules:list<str>, discover:fn<list, str>, verbose:bool = false):num
 ```
 
 Pass module names and an application-defined callback
-`fn(name:str):list { describe(name) }`. Defining it in the test entry preserves
+`fn(name:str):list { describe(name) }`; the runner checks each declaration
+it gives as a `Declaration`. Defining it in the test entry preserves
 relative resolution of sibling test files. Only exported declarations are
 discovered by default. The runner executes `@test` and `@testWith` tags,
 continues after failures, and reports totals. Assertion failures and wrong

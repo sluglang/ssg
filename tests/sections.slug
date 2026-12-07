@@ -141,7 +141,7 @@ export val selectedMissingTemplatesFailAtPlanning = fn() {
     test.assertEqual(model.pages[0].template, "custom")
     val failure = test.assertThrows(fn() { site.plan(model) }, "ssg.template")
     match failure {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-TEMPLATE-002")
             test.assertEqual(data.source, root + "/site.toml")
         }
@@ -150,7 +150,7 @@ export val selectedMissingTemplatesFailAtPlanning = fn() {
     io.write(root + "/content/section.toml", "[defaults]\ntemplate = 'section-custom'")
     val sectionFailure = test.assertThrows(fn() { site.plan(site.discover(site.load(root))) }, "ssg.template")
     match sectionFailure {
-        {data: data} => test.assertEqual(data.source, root + "/content/section.toml")
+        {data: data:map} => test.assertEqual(data.source, root + "/content/section.toml")
         _ => test.fail("expected section provenance")
     }
     io.write(root + "/content/index.md", "+++\ntemplate = 'default'\n+++\n# Home")
@@ -185,11 +185,11 @@ export val sectionSyntaxAndFailurePreservation = fn() {
     io.write(root + "/content/section.toml", "title =")
     val failure = test.assertThrows(fn() { site.build(root) }, "ssg.section")
     match failure {
-        {code: code, data: data, cause: cause} => {
+        {code: code, data: data:map, cause: {type: causeType}} => {
             test.assertEqual(code, "SSG-SECTION-002")
             test.assertEqual(data.source, root + "/content/section.toml")
-            test.assertEqual(data.location.line, 1)
-            test.assertEqual(cause.type, "toml.parse")
+            test.assertEqual((data.location as {line:num}).line, 1)
+            test.assertEqual(causeType, "toml.parse")
         }
         _ => test.fail("expected source-aware section error")
     }

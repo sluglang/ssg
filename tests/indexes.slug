@@ -1,3 +1,4 @@
+val registry = import("ssg.registry")
 val test = import("slug.test")
 val fs = import("slug.io.fs")
 val json = import("slug.fmt.json")
@@ -26,7 +27,7 @@ export val featureDefaultsDependenciesAndTypes = fn() {
     io.write(root + "/site.toml", "[features]\nsitemap=true")
     val error = test.assertThrows(fn() { site.load(root) }, "ssg.config")
     match error {
-        {data: data} => test.assertEqual(data.property, "features.sitemap")
+        {data: data:map} => test.assertEqual(data.property, "features.sitemap")
         _ => test.fail("expected sitemap dependency error")
     }
     each(["search", "sitemap"], fn(feature:str) {
@@ -48,7 +49,7 @@ export val searchUsesExtractedHeadingsTextAndDeterministicOrder = fn() {
     match parsed {
         index:map => {
             test.assertEqual(index.version, 1)
-            val pages = index.pages
+            val pages = index.pages as list<{url:str, title:str, headings:list<str>, text:str}>
             test.assertEqual(len(pages), 2)
             test.assertEqual(pages[0].url, "/a/")
             test.assertEqual(pages[0].title, "<Alpha>")
@@ -93,8 +94,8 @@ export val subpathSearchPresentationAndRegistryResourcesArePortable = fn() {
     io.write(root + "/content/page.md", "# Page")
     val plan = site.plan(site.discover(site.load(root)))
     test.assertEqual(fs.stat(root + "/dist"), nil)
-    test.assertEqual(plan.registry.byRoute["/search.json"].kind, "generated")
-    test.assertEqual(plan.registry.byRoute["/assets/ssg-search.js"].kind, "generated")
+    test.assertEqual((plan.registry.byRoute["/search.json"] as registry.Entry).kind, "generated")
+    test.assertEqual((plan.registry.byRoute["/assets/ssg-search.js"] as registry.Entry).kind, "generated")
     site.write(plan)
     val html = io.text(root + "/dist/index.html")
     test.assertTrue(find(html, 'data-index="/docs/search.json"') != nil)
@@ -112,7 +113,7 @@ export val generatedResourcesRejectPageAliasGlobalAndLocalCollisions = fn() {
         {front: "", file: "", global: "ssg-search.js"},
         {front: "", file: "search.json", global: ""},
         {front: "url='/Search.json/'", file: "", global: ""},
-    ], fn(example:map) {
+    ], fn(example:{front:str, file:str, global:str}) {
         val root = temporaryProject()
         defer { fs.removeAll(root) }
         io.write(root + "/site.toml", "[site]\nurl='https://example.com'\n[features]\nsearch=true\nsitemap=true")

@@ -11,13 +11,18 @@ val {temporaryProject, find} = import("support")
 @test
 export val parsedMustacheDependencyContract = fn() {
     val partial = mustache.parse('{{> ui/header}}').mustache[0]
-    test.assertEqual(partial.kind, "partial")
-    test.assertEqual(partial.name, "ui/header")
+    match partial {
+        {kind: "partial", name: name} => test.assertEqual(name, "ui/header")
+        _ => test.fail("expected a partial node")
+    }
     val parent = mustache.parse('{{<base}}{{$body}}{{> inner}}{{/body}}{{/base}}').mustache[0]
-    test.assertEqual(parent.kind, "parent")
-    test.assertEqual(parent.name, "base")
-    test.assertEqual(parent.blocks.body[0].kind, "partial")
-    test.assertEqual(parent.blocks.body[0].name, "inner")
+    match parent {
+        {kind: "parent", name: name, blocks: {body: [{kind: "partial", name: inner}]}} => {
+            test.assertEqual(name, "base")
+            test.assertEqual(inner, "inner")
+        }
+        _ => test.fail("expected a parent node with a partial in its body block")
+    }
 }
 
 @test
@@ -82,7 +87,7 @@ export val missingLayoutAndPartialDiagnostics = fn() {
     io.write(root + "/site.toml", "[defaults]\ntemplate = 'missing'")
     val missing = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match missing {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-TEMPLATE-002")
             test.assertEqual(data.source, root + "/site.toml")
             test.assertEqual(data.path, root + "/templates/missing.mustache")
@@ -93,7 +98,7 @@ export val missingLayoutAndPartialDiagnostics = fn() {
     io.write(root + "/templates/default.mustache", '{{#never}}{{> absent}}{{/never}}')
     val partial = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match partial {
-        {code: code, data: data} => {
+        {code: code, data: data:map} => {
             test.assertEqual(code, "SSG-TEMPLATE-004")
             test.assertEqual(data.source, root + "/templates/default.mustache")
             test.assertEqual(data.path, root + "/templates/partials/absent.mustache")
@@ -130,7 +135,7 @@ export val cyclesAndDeepDependenciesAreBounded = fn() {
     io.write(root + "/templates/partials/b.mustache", '{{#never}}{{> a}}{{/never}}')
     val cycle = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match cycle {
-        {code: code, msg: message} => {
+        {code: code, msg: message:str} => {
             test.assertEqual(code, "SSG-TEMPLATE-005")
             test.assertTrue(find(message, "cyclic template include") != nil)
         }
@@ -160,7 +165,7 @@ export val repeatedDependencyExpansionHasABudget = fn() {
     })
     val failure = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match failure {
-        {code: code, msg: message} => {
+        {code: code, msg: message:str} => {
             test.assertEqual(code, "SSG-TEMPLATE-005")
             test.assertTrue(find(message, "1024 visits") != nil)
         }
@@ -193,11 +198,11 @@ export val syntaxErrorsPreserveOutputAndCause = fn() {
     io.write(root + "/templates/partials/broken.mustache", "\n{{#unclosed}}")
     val failure = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match failure {
-        {code: code, data: data, cause: cause} => {
+        {code: code, data: data:map, cause: {type: causeType}} => {
             test.assertEqual(code, "SSG-TEMPLATE-003")
             test.assertEqual(data.source, root + "/templates/partials/broken.mustache")
-            test.assertEqual(data.location.line, 2)
-            test.assertEqual(cause.type, "mustache.syntax")
+            test.assertEqual((data.location as {line:num}).line, 2)
+            test.assertEqual(causeType, "mustache.syntax")
         }
         _ => test.fail("expected syntax context")
     }
@@ -231,7 +236,7 @@ export val catalogAndNodeNestingLimits = fn() {
     io.write(root + "/templates/partials/extra.mustache", "x")
     val files = test.assertThrows(fn() { site.build(root) }, "ssg.template")
     match files {
-        {code: code, msg: message} => {
+        {code: code, msg: message:str} => {
             test.assertEqual(code, "SSG-TEMPLATE-005")
             test.assertTrue(find(message, "128 files") != nil)
         }

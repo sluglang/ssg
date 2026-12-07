@@ -26,7 +26,7 @@ export val parse = fn(url:str, source:str):Deployment {
     val base = if (paths.ends(path, "/")) { path[0:len(path) - 1] } else { path }
     defer onerror(error) {
         match error {
-            {type: "ssg.validation", msg: message} => fail(message)
+            {type: "ssg.validation", msg: message:str} => fail(message)
             _ => throw error
         }
     }

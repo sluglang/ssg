@@ -80,7 +80,7 @@ export val extractionRetainsTextCodeInfoOrderAndSourceLocations = fn() {
     defer { fs.removeAll(root) }
     io.write(root + "/index.md", "+++\r\ntitle='Home'\r\n+++\r\n# Hé *world*\r\n\r\n```slug demo\r\nval x = 1\r\n```\r\n\r\n> ```other\r\n> <&>\r\n> ```\r\n\r\n    indented\r\n\r\n`inline` [label](https://example.invalid)")
     val plan = site.plan(site.discover(site.load(root)))
-    val extracted = plan.analysis["index.md"]
+    val extracted = plan.analysis["index.md"] ?? test.fail("expected page inspection")
     test.assertEqual(len(extracted.code_blocks), 3)
     test.assertEqual(extracted.code_blocks[0].info, "slug demo")
     test.assertEqual(extracted.code_blocks[0].language, "slug")

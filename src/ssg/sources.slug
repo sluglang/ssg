@@ -16,7 +16,7 @@ export val selected = fn(path:str, mount:configuration.Mount):bool {
 // names. Keep physical origins separate from the logical source namespace.
 export val scan = fn(config:configuration.SiteConfig):Inventory {
     var origins:map<str, str> = {}
-    var entries:map<str, map> = {}
+    var entries:map<str, {path:str, kind:str, origin:str}> = {}
     var directories:map<str, bool> = {"": true}
     val add = fn(path:str, kind:str, origin:str):nil {
         val key = strings.lower(path)

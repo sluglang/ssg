@@ -37,7 +37,7 @@ with search and sitemap generation enabled. This configures generated URLs; it
 does not create DNS records or publish the site. site-preview.toml retains the
 example host https://example.com/ssg/ for independent subpath verification.
 site-github.toml targets the POC at https://sluglang.github.io/ssg/. The hosted
-workflow installs the checksum-pinned Slug v0.5.0 release, then selects project/root config from Pages
+workflow installs the checksum-pinned Slug v0.6.0 release, then selects project/root config from Pages
 metadata; it no longer requires a self-hosted runner. See [CI setup](../docs/website-ci.md).
 
 ```sh
@@ -89,7 +89,7 @@ It includes source/client tests, root/subpath artifact checks, deterministic
 rebuilds, and negative link checks, then prepares website/dist for review.
 [Workflow setup](../docs/website-ci.md) documents the release-package
 workflow and successful POC runs. The disposable runner
-uses the complete v0.5.0 archive; local verification uses the existing installation.
+uses the complete v0.6.0 archive; local verification uses the existing Slug 0.6.0 installation.
 Website changes pushed or merged to master verify and deploy automatically;
 manual verification-only and deployment runs remain available.
 

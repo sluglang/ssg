@@ -1,3 +1,5 @@
+val routes = import("ssg.routes")
+val registry = import("ssg.registry")
 val fs = import("slug.io.fs")
 val md = import("slug.text.markdown")
 val io = import("ssg.io")
@@ -32,7 +34,7 @@ export val unsafeDeploymentPathsKeepSourceDiagnostics = fn() {
     ], fn(url:str) {
         val error = test.assertThrows(fn() { urls.parse(url, "settings/site.toml") }, "ssg.config")
         match error {
-            {code: code, data: data} => {
+            {code: code, data: data:map} => {
                 test.assertEqual(code, "SSG-CONFIG-001")
                 test.assertEqual(data.source, "settings/site.toml")
                 test.assertEqual(data.property, "site.url")
@@ -57,8 +59,8 @@ export val logicalRoutesOutputsAndDeployedUrlsStaySeparate = fn() {
     test.assertEqual(page.output, "manual/index.html")
     test.assertEqual(page.canonical_url, "https://example.com/docs/manual/")
     val plan = site.plan(model)
-    test.assertEqual(plan.registry.bySource["guide/start.md"].route, "/manual/")
-    test.assertEqual(plan.registry.byRoute["/old/"].kind, "alias")
+    test.assertEqual((plan.registry.bySource["guide/start.md"] as routes.Route).route, "/manual/")
+    test.assertEqual((plan.registry.byRoute["/old/"] as registry.Entry).kind, "alias")
     test.assertEqual(plan.headings["/docs/manual/"], ["start"])
     site.write(plan)
     test.assertTrue(find(io.text(root + "/dist/manual/index.html"), 'rel="canonical" href="https://example.com/docs/manual/"') != nil)

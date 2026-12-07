@@ -48,8 +48,8 @@ export val externalTheme = fn(settings:config.SiteConfig):str {
 // Compare relevant input state on invalidation, including bytes, not just mtimes.
 // Oversized files cannot be consumed by this generator; retain their metadata
 // without imposing a new size restriction on otherwise ignored content files.
-export val inputs = fn(settings:config.SiteConfig):map {
-    var state:map = {settings: settings}
+export val inputs = fn(settings:config.SiteConfig):map<str, any|nil> {
+    var state:map<str, any|nil> = {settings: settings}
     val record = fn(file:str) {
         io.safe(file)
         val info = fs.stat(file)
@@ -85,9 +85,14 @@ val cancelled = fn(done:chan<str>):bool {
     }
 }
 
+export type Event = {kind:"warning", message:str}
+    |{kind:"error", error:any|nil}
+    |{kind:"rebuilding"}
+    |{kind:"built"|"rebuilt", pages:num, output:str, basePath:str}
+
 // One consumer owns readiness/drain. The native watcher keeps collecting while
 // this task rebuilds; bounded overflow becomes rescan and triggers reconciliation.
-export val serve = fn(project:str, overrides:map, port:num, stop:chan<str>, ready:fn, report:fn):nil {
+export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:chan<str>, ready:fn<nil, str>, report:fn<nil, Event>):nil {
     val initial = site.load(project, overrides)
     var watchedOutput = initial.output
     var watchedRoot = projectRoot(initial)
@@ -127,20 +132,20 @@ export val serve = fn(project:str, overrides:map, port:num, stop:chan<str>, read
         settings
     }
     val settings = refresh()
-    var attempted:map = inputs(settings)
-    var publishedInputs:map = attempted
+    var attempted:map<str, any|nil> = inputs(settings)
+    var publishedInputs:map<str, any|nil> = attempted
     val initialModel = site.discover(settings)
     val first = site.plan(initialModel)
     site.write(first)
-    each(initialModel.warnings, fn(message:str) { report({kind: "warning", message: message}) })
-    report({kind: "built", pages: first.pages, output: settings.output, basePath: settings.site.base_path})
+    each(initialModel.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
+    report({kind: "built" as "built", pages: first.pages, output: settings.output, basePath: settings.site.base_path})
     var lastError = ""
 
-    preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:fn, done:chan<str>) {
+    preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:preview.Replace, done:chan<str>) {
         val rebuild = fn():nil {
             defer onerror(error) {
                 val message = "$error"
-                if (message != lastError) { report({kind: "error", error: error}) }
+                if (message != lastError) { report({kind: "error" as "error", error: error}) }
                 lastError = message
                 return nil
             }
@@ -154,7 +159,7 @@ export val serve = fn(project:str, overrides:map, port:num, stop:chan<str>, read
                 return nil
             }
             attempted = before
-            report({kind: "rebuilding"})
+            report({kind: "rebuilding" as "rebuilding"})
             val model = site.discover(current)
             val planned = site.plan(model)
             val next = preview.handler(planned.entries, current.site.base_path)
@@ -164,8 +169,8 @@ export val serve = fn(project:str, overrides:map, port:num, stop:chan<str>, read
             replace(next)
             publishedInputs = before
             lastError = ""
-            each(model.warnings, fn(message:str) { report({kind: "warning", message: message}) })
-            report({kind: "rebuilt", pages: planned.pages, output: current.output, basePath: current.site.base_path})
+            each(model.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
+            report({kind: "rebuilt" as "rebuilt", pages: planned.pages, output: current.output, basePath: current.site.base_path})
             nil
         }
         val drain = fn(watcher:fs.Watcher):bool {

@@ -17,7 +17,7 @@ val plan = site.plan(model)
 site.write(plan)
 ```
 
-`site.build("website")` is the combined convenience call. Code examples in this documentation are displayed, never invoked by a normal website build.
+`site.build("website")` is the combined convenience call. Slug 0.6.0 type-checks the imported configuration, site model, and `site.Plan` records. Code examples in this documentation are displayed, never invoked by a normal website build.
 
 ## Inspect before writing
 

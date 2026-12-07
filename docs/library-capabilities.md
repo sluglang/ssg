@@ -1,5 +1,9 @@
 # Installed library audit
 
+The application now targets Slug 0.6.0. The migration uses typed contracts
+for filesystem data, Markdown trees, Mustache templates, and HTTP preview
+callbacks. The older version and revision references below record earlier audits.
+
 The content-mount increment needs no new library APIs. It combines sorted
 filesystem inventories with immutable maps of logical names to physical origins,
 then reuses the existing Markdown tree, route validation, and rendering stages.

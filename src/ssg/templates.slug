@@ -5,12 +5,16 @@ val io = import("ssg.io")
 val resources = import("ssg.resources")
 val {each, contains} = import("slug.std")
 
-export type Catalog = {layouts:map<str, map>, partials:map<str, str>}
+export type Catalog = {layouts:map<str, mustache.Template>, partials:map<str, str>}
+export type Selection = {name:str, source:str}
+type Reference = {name:str, depth:num}
+type Bundle = {parsed:mustache.Template, references:list<Reference>, source:str}
+
 export val maxDepth:num = 32
 
 // Layouts are short names; partial names may have slash-separated short segments.
 export val name = fn(value:str, source:str, property:str = "template"):str {
-    val fail = fn() {
+    val fail = fn():never {
         throw Error {
             type: "ssg.template", code: "SSG-TEMPLATE-001",
             msg: "$source: $property: expected a nonempty template name using ASCII letters, digits, '-' or '_'",
@@ -25,14 +29,14 @@ export val name = fn(value:str, source:str, property:str = "template"):str {
     value
 }
 
-val limit = fn(source:str, message:str) {
+val limit = fn(source:str, message:str):never {
     throw Error {
         type: "ssg.template", code: "SSG-TEMPLATE-005", msg: "$source: $message",
         data: {source: source},
     }
 }
 
-val parse = fn(text:str, source:str):map {
+val parse = fn(text:str, source:str):mustache.Template {
     defer onerror(error) {
         match error {
             {type: "mustache.syntax", msg: message, data: location} => throw Error {
@@ -45,42 +49,49 @@ val parse = fn(text:str, source:str):map {
     mustache.parse(text)
 }
 
-val references = fn(parsed:map, source:str):list<map> {
-    var result:list<map> = []
+val references = fn(parsed:mustache.Template, source:str):list<Reference> {
+    var result:list<Reference> = []
     var nodesSeen = 0
-    val inspect = fn(nodes:list<map>, depth:num):nil {
+    val add = fn(partialName:str, depth:num):nil {
+        each(strings.split(partialName, "/"), fn(segment:str) { name(segment, source, "partial") })
+        result = result :+ {name: partialName, depth: depth}
+        nil
+    }
+    val inspect = fn(template:mustache.Template, depth:num):nil {
         if (depth > maxDepth) { limit(source, "template nesting exceeds $maxDepth") }
-        each(nodes, fn(node:map) {
+        each(template.mustache, fn(node) {
             nodesSeen = nodesSeen + 1
             if (nodesSeen > 8192) { limit(source, "template exceeds 8192 parsed nodes") }
-            if (node.kind == "partial" || node.kind == "parent") {
-                val partialName:str = node.name
-                each(strings.split(partialName, "/"), fn(segment:str) { name(segment, source, "partial") })
-                result = result :+ {name: partialName, depth: depth}
-            }
-            if (node.kind == "section" || node.kind == "block") { inspect(node.nodes, depth + 1) }
-            else if (node.kind == "parent") {
-                each(strings.sort(keys(node.blocks)), fn(key:str) { inspect(node.blocks[key], depth + 1) })
-            } else if (node.kind != "partial" && node.kind != "text" && node.kind != "var") {
-                limit(source, "unsupported parsed template node")
+            match node {
+                {kind: "partial", name: partialName} => add(partialName, depth)
+                {kind: "parent", name: partialName, blocks: blocks} => {
+                    add(partialName, depth)
+                    each(strings.sort(keys(blocks)), fn(key) {
+                        inspect({mustache: blocks[key] ?? []}, depth + 1)
+                    })
+                }
+                {kind: "section", nodes: children} => inspect({mustache: children}, depth + 1)
+                {kind: "block", nodes: children} => inspect({mustache: children}, depth + 1)
+                {kind: "text"} => nil
+                {kind: "var"} => nil
             }
         })
     }
-    inspect(parsed.mustache, 0)
+    inspect(parsed, 0)
     result
 }
 
 // Validate all referenced dependencies before any page is rendered. Cycles are
 // rejected even if a particular data context would avoid the cyclic include.
-export val prepare = fn(root:str, selections:list<map>, fallbackRoot:str = ""):Catalog {
+export val prepare = fn(root:str, selections:list<Selection>, fallbackRoot:str = ""):Catalog {
     io.safe(root)
     if (fallbackRoot != "") { io.safe(fallbackRoot) }
-    var bundles:map<str, map> = {}
-    var layouts:map<str, map> = {}
+    var bundles:map<str, Bundle> = {}
+    var layouts:map<str, mustache.Template> = {}
     var partials:map<str, str> = {}
     var totalBytes = 0
     var files = 0
-    val load = fn(kind:str, value:str, requestedBy:str):map {
+    val load = fn(kind:str, value:str, requestedBy:str):Bundle {
         val id = kind + ":" + value
         val cached = bundles[id]
         if (cached != nil) { return cached }
@@ -115,7 +126,7 @@ export val prepare = fn(root:str, selections:list<map>, fallbackRoot:str = ""):C
         if (kind == "partial") { partials = partials + {[value]: text} }
         bundle
     }
-    each(selections, fn(selection:map) {
+    each(selections, fn(selection:Selection) {
         val selected = name(selection.name, selection.source)
         if (layouts[selected] == nil) {
             var visits = 0
@@ -126,7 +137,7 @@ export val prepare = fn(root:str, selections:list<map>, fallbackRoot:str = ""):C
                 visits = visits + 1
                 if (visits > 1024) { limit(requestedBy, "template dependency expansion exceeds 1024 visits") }
                 val bundle = load(kind, value, requestedBy)
-                each(bundle.references, fn(reference:map) {
+                each(bundle.references, fn(reference:Reference) {
                     visit("partial", reference.name, bundle.source, chain :+ id, depth + reference.depth + 1)
                 })
             }
@@ -138,7 +149,7 @@ export val prepare = fn(root:str, selections:list<map>, fallbackRoot:str = ""):C
     {layouts: layouts, partials: partials}
 }
 
-export val render = fn(catalog:Catalog, selected:str, context:map<str, any|nil>):str {
+export val render = fn(catalog:Catalog, selected:str, context:any|nil):str {
     val parsed = catalog.layouts[selected]
     if (parsed == nil) {
         throw Error {

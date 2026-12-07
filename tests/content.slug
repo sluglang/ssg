@@ -50,12 +50,12 @@ export val frontmatterFailuresHaveSourceLocations = fn() {
         frontmatter.parse("page.md", "+++\r\ntitle = 'Good'\r\ndraft =\r\n+++\r\n# Body", "content/page.md")
     }, "ssg.content")
     match failure {
-        {code: code, data: data, cause: cause} => {
+        {code: code, data: data:map, cause: {type: causeType}} => {
             test.assertEqual(code, "SSG-CONTENT-002")
             test.assertEqual(data.source, "content/page.md")
             test.assertEqual(data.line, 3)
-            test.assertTrue(data.column > 0)
-            test.assertEqual(cause.type, "toml.parse")
+            test.assertTrue((data.column as num) > 0)
+            test.assertEqual(causeType, "toml.parse")
         }
         _ => test.fail("expected source-aware frontmatter error")
     }
@@ -149,7 +149,7 @@ export val derivedFieldsCannotBeOverridden = fn() {
             content.resolve(frontmatter.parse("page.md", "+++\n$key = 'injected'\n+++\n# Page", "content/page.md"), config)
         }, "ssg.content")
         match failure {
-            {data: data} => {
+            {data: data:map} => {
                 test.assertEqual(data.source, "content/page.md")
                 test.assertEqual(data.property, key)
             }
