@@ -1,6 +1,6 @@
 # Installed library audit
 
-The application now targets Slug 0.6.0. The migration uses typed contracts
+The application targets the APIs in Slug 0.7.0. The migration uses typed contracts
 for filesystem data, Markdown trees, Mustache templates, and HTTP preview
 callbacks. The older version and revision references below record earlier audits.
 

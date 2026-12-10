@@ -10,7 +10,7 @@ SSG turns Markdown into static HTML. Add content, run a check, and build an outp
 
 ## What you need
 
-Use a full Slug installation with the current core, filesystem, Markdown tree, and Mustache APIs. SSG runs the existing executable at `$SLUG_HOME/target/release/slug`; it does not ship an installer or download a runtime for you.
+Use the full Slug checkout runtime with split channel ends, `project.toml` discovery, and the core, filesystem, Markdown tree, and Mustache APIs. Slug v0.7.0 includes these APIs. SSG runs the existing executable at `$SLUG_HOME/target/release/slug`; it does not ship an installer or download a runtime for you.
 
 Work from this SSG checkout. Confirm the configured runner is available:
 

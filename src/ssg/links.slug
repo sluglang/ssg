@@ -104,7 +104,8 @@ export val assets = fn(document:markdown.Document, page:content.Page, root:str, 
         if (target.kind != "asset" && !(image && target.kind == "document")) { return nil }
         safePath(target.path, page, url, span)
         val source = relativeSource(target.path, page, url, span)
-        if (!contains(files, source) || paths.ends(source, ".md") || paths.basename(source) == "section.toml" || paths.basename(source) == "slug.toml") {
+        val reserved = ["section.toml", "slug.toml", "project.toml"]
+        if (!contains(files, source) || paths.ends(source, ".md") || contains(reserved, paths.basename(source))) {
             fail(page, url, span, "SSG-LINK-003", "local asset is missing, excluded, or reserved: $source")
         }
         val origin = origins[source] ?? fs.join([root, source])

@@ -58,7 +58,7 @@ The default build targets the proposed https://ssg.sluglang.org/ canonical URL.
 A separate example-host config verifies subpaths. [GitHub Pages setup](docs/github-pages.md)
 is documented separately from the local build. The POC config site-github.toml
 targets https://sluglang.github.io/ssg/; the hosted workflow installs the
-checksum-pinned Slug v0.6.0 release and selects the configured Pages mount.
+checksum-pinned Slug v0.7.0 release and selects the configured Pages mount.
 See [the website guide](docs/website.md) for scope and verification. The complete
 local gate is `python3 scripts/verify-website.py`; [CI setup](docs/website-ci.md)
 describes hosted checks, automatic deployment for website/ changes pushed to
@@ -73,8 +73,10 @@ next build, and native watch follows the external theme as well as the project.
 
 ## Run
 
-Use the existing full Slug 0.6.0 installation with its core, filesystem, Markdown
-and Mustache clutches. No Rust build or runtime installation is needed.
+Use the existing full Slug checkout runtime with split channel ends and
+`project.toml` discovery. The verified checkout revision is `7f518013`,
+whose runner reports Slug 0.6.0. It uses the core, filesystem, Markdown and
+Mustache clutches.
 
 ```sh
 "$SLUG_HOME/target/release/slug" src/main.slug --help

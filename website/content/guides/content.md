@@ -31,7 +31,7 @@ Root-relative links refer to logical site paths, before any deployment prefix. A
 
 ## Keep assets near the content
 
-Images and downloads can use source-relative filenames. Referenced local files preserve their path relative to the content root in output and are copied byte for byte. Shared references produce one copy; unreferenced local files are omitted.
+Images and downloads can use source-relative filenames. Referenced local files preserve their path relative to the content root in output and are copied byte for byte. Shared references produce one copy. Unreferenced files are omitted. Links to reserved files such as `project.toml` fail validation.
 
 Global `assets/` files publish beneath `/assets/`. Accessed symlinks and special files are rejected. Keep publishable filenames ASCII, including when a page has an explicit route.
 

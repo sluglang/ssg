@@ -56,7 +56,7 @@ The source and reviewable artifact now pass the
 https://sluglang.github.io/ssg/. Custom-domain/DNS setup and visual review remain
 separate work.
 
-The workflow uses the complete Slug v0.6.0 release on a disposable GitHub-hosted runner. site-github.toml targets the default project URL;
+The workflow uses the complete Slug v0.7.0 release on a disposable GitHub-hosted runner. site-github.toml targets the default project URL;
 the workflow also handles the custom-domain root. Pages is enabled with HTTPS,
 and hosted verification/deployment succeeded. Native [preview](preview.md) serves the generated website on loopback,
 including its example-host subpath configuration. On macOS, `--watch` adds

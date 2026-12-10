@@ -1,6 +1,6 @@
 # Implementation plan
 
-Last reviewed: 2026-12-06.
+Last reviewed: 2026-12-09.
 
 The [brief](ssg-brief.md) defines intended behavior. This checklist tracks
 delivery against it; it does not make the entire brief part of the current
@@ -35,7 +35,10 @@ Slug 0.6.0 migration:
 - [x] Keep source-aware errors, custom metadata, and deterministic root/subpath builds covered.
 - [x] Verify live preview and macOS native watch with the installed 0.6.0 runner.
 - [x] Pin the official 0.6.0 Linux archive and verify its published checksum.
-- [ ] Verify the updated Pages workflow on a hosted runner.
+- [x] Migrate preview and watch to split channel ends on local Slug revision `7f518013`.
+- [x] Reserve the `project.toml` marker from local asset publication.
+- [x] Pin the official 0.7.0 Linux archive with split channel ends and verify its published checksum.
+- [ ] Verify the 0.7.0 Pages workflow on a hosted runner.
 
 ## How to maintain this plan
 

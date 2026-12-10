@@ -40,8 +40,8 @@ but do not themselves opt an unreferenced content file into publication.
 SiteModel.files records the discovered content-relative file inventory.
 Planning requires an asset to belong to this snapshot and still be a regular
 file. Hidden paths, excluded directories/configuration files, directories,
-lowercase Markdown documents, section.toml, and slug.toml cannot become local
-assets. The snapshot is an eligibility list, not a content cache: bytes are read
+lowercase Markdown documents, and the `section.toml`, `project.toml`,
+and `slug.toml` files cannot become local assets. The snapshot is an eligibility list, not a content cache: bytes are read
 fresh during planning, with ancestor symlink checks. Rediscover to include new
 files. Source-relative .md links resolve as documents; .md images are rejected.
 

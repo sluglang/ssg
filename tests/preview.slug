@@ -105,8 +105,8 @@ export val previewCliAndPortValidation = fn() {
         ["serve", "--host", "0.0.0.0"]], fn(args:list<str>) {
         test.assertThrows(fn() { cli.parse(args) }, "ssg.validation")
     })
-    val stop:chan<str> = chan(1)
-    defer { close(stop) }
+    val [cancel, stop] = chan<str>(1)
+    defer { close(cancel) }
     each([-1, 1.5, 65536], fn(port:num) {
         test.assertThrows(fn() { preview.serve(entries, "", port, stop, fn(url:str) { nil }) }, "ssg.validation")
     })

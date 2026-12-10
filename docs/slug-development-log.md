@@ -2181,3 +2181,25 @@ FSEvents scenarios. The complete website verifier and live preview checks
 also passed. The Pages workflow now pins the official v0.6.0 archive digest
 from both GitHub release metadata and `SHA256SUMS`. Hosted execution of that
 pin is pending.
+
+## Local Slug checkout migration — 2026-12-08
+
+The configured runner still reports `slug-vm 0.6.0`, while the installed
+checkout is `7f518013172fe79a70c4a623620646c940df5b3a`. The first website
+check failed with `unknown_type` for `watch.Event`. The nested diagnostic
+identified `chan<str>` in the watch module. The local Slug compiler accepts
+`chan<T>()` to construct a sink/source pair and rejects `chan<T>` as a
+type. As a result, the test runner initially skipped four modules that
+imported preview or watch and recorded four discovery errors.
+
+Preview and watch now accept receive-only sources for signal delivery,
+shutdown, and watch readiness. The owners retain the corresponding sinks and
+close them to broadcast cancellation. The documented builtin can also close
+the signal source returned by `signal.notify`, which leaves the CLI cleanup
+valid. The live preview and native watch checks passed with the installed
+runtime and clutches. The asset regression covers the new `project.toml`
+marker alongside the still-reserved `slug.toml` configuration file.
+
+The published v0.6.0 tag still declares the combined channel type. The Pages
+archive pin therefore needs a future compatible release. This is a version
+boundary; no upstream defect was found.

@@ -1,8 +1,9 @@
 # Website verification and Pages proof of concept
 
-The hosted workflow uses the complete [Slug v0.6.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.6.0).
+The hosted workflow uses the complete [Slug v0.7.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.7.0).
 It downloads the Linux archive, verifies its pinned SHA-256, and unpacks the runner,
-modules, and native libraries together. No Rust build or native staging is needed.
+modules, and native libraries together. This release includes split channel ends
+and `project.toml` discovery.
 
 ## Local verification
 
@@ -10,8 +11,9 @@ modules, and native libraries together. No Rust build or native staging is neede
 python3 scripts/verify-website.py
 ```
 
-This requires the existing full Slug 0.6.0 installation, absolute SLUG_HOME, Node, and
-Python 3 without optimization. It invokes only $SLUG_HOME/target/release/slug;
+This requires the existing full Slug checkout runtime with split channel ends,
+absolute SLUG_HOME, Node, and Python 3 without optimization. The verified checkout
+revision is `7f518013`, whose runner reports Slug 0.6.0. It invokes only $SLUG_HOME/target/release/slug;
 there are no local downloads, runtime builds, staging, or PATH fallbacks.
 The gate runs shared-theme and installation-file protection tests in Slug,
 then Slug/client/Pages-target tests and deterministic root/subpath checks. Both
@@ -45,8 +47,8 @@ passed verification, packaging, and deployment without a manual dispatch. All
 22 public HTTPS files matched its reviewed artifact after publication.
 
 The build job uses ubuntu-24.04 and Node 22. It downloads
-slug-0.6.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
-SHA-256 670b14f7e3237029d48e55e0746e26dab01ecd876224ec07dba75cc0d32e8832
+slug-0.7.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
+SHA-256 00dd07755cd30ffc4a2fd789f399761624c602284389c58f84e38eee6d622560
 before extraction. This value matches both release asset metadata and SHA256SUMS.
 The full archive includes the core/filesystem/TCP native libraries and the
 Markdown/Mustache modules. Its layout is bin/slug, lib/, and clutch/.

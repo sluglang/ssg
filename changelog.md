@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Pin the Slug v0.7.0 Linux release for Pages verification and publishing.
+
+- Use split channel ends for preview and watch on the local Slug checkout.
+  Reserve `project.toml` from content-local asset publication.
+
 - Require Slug 0.6.0. Migrate generator, theme tooling, and tests to strict
   typing, and pin the 0.6.0 Linux release in the Pages workflow.
 

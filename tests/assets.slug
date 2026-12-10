@@ -104,9 +104,10 @@ export val hiddenExcludedAndReservedFilesCannotBecomeAssets = fn() {
     io.write(root + "/data/secret.json", "{}")
     io.write(root + "/site.toml", "[site]\ntitle='Home'")
     io.write(root + "/slug.toml", "")
+    io.write(root + "/project.toml", "")
     io.write(root + "/section.toml", "title='Root'")
     io.write(root + "/page.md", "# Page")
-    each([".hidden.png", "private/.hidden.png", "data/secret.json", "site.toml", "slug.toml", "section.toml", "../outside.png", "%2e%2e/secret.png"], fn(url:str) {
+    each([".hidden.png", "private/.hidden.png", "data/secret.json", "site.toml", "slug.toml", "project.toml", "section.toml", "../outside.png", "%2e%2e/secret.png"], fn(url:str) {
         io.write(root + "/index.md", "# Home\n\n[Bad]($url)")
         test.assertThrows(fn() { site.build(root) }, "ssg.link")
     })

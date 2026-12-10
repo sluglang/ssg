@@ -78,7 +78,7 @@ export val inputs = fn(settings:config.SiteConfig):map<str, any|nil> {
     state
 }
 
-val cancelled = fn(done:chan<str>):bool {
+val cancelled = fn(done:source<str>):bool {
     select {
         recv done /> fn(_) { true }
         _ /> fn(_) { false }
@@ -92,7 +92,7 @@ export type Event = {kind:"warning", message:str}
 
 // One consumer owns readiness/drain. The native watcher keeps collecting while
 // this task rebuilds; bounded overflow becomes rescan and triggers reconciliation.
-export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:chan<str>, ready:fn<nil, str>, report:fn<nil, Event>):nil {
+export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:source<str>, ready:fn<nil, str>, report:fn<nil, Event>):nil {
     val initial = site.load(project, overrides)
     var watchedOutput = initial.output
     var watchedRoot = projectRoot(initial)
@@ -102,9 +102,9 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:c
     defer { fs.close(subscription) }
     var themeSubscription:fs.Watcher|nil = if (watchedTheme == "") { nil } else { fs.watch(watchedTheme, true) }
     defer { if (themeSubscription != nil) { fs.close(themeSubscription) } }
-    val noTheme = chan<bool>()
-    defer { close(noTheme) }
-    var themeReady:chan<bool> = if (themeSubscription != nil) { fs.ready(themeSubscription) } else { noTheme }
+    val [idleTheme, noTheme] = chan<bool>()
+    defer { close(idleTheme) }
+    var themeReady:source<bool> = if (themeSubscription != nil) { fs.ready(themeSubscription) } else { noTheme }
     val refresh = fn():config.SiteConfig {
         val settings = site.load(project, overrides)
         val theme = externalTheme(settings)
@@ -141,7 +141,7 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:c
     report({kind: "built" as "built", pages: first.pages, output: settings.output, basePath: settings.site.base_path})
     var lastError = ""
 
-    preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:preview.Replace, done:chan<str>) {
+    preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:preview.Replace, done:source<str>) {
         val rebuild = fn():nil {
             defer onerror(error) {
                 val message = "$error"
