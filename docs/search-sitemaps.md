@@ -125,7 +125,7 @@ The client script is embedded from the application's assets/search.js using the
 installed asset API. Node is used only for development tests, not site generation:
 
 ```sh
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" tests/all.slug
 node --test tests/search-client.test.js
 ```
 

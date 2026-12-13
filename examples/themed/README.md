@@ -7,9 +7,9 @@ portability fixture for the theme's generic defaults.
 From the repository root, with the configured existing Slug installation:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/themed
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/themed
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/themed --config site-subpath.toml
+"$SLUG_HOME/bin/slug" . check --project examples/themed
+"$SLUG_HOME/bin/slug" . build --project examples/themed
+"$SLUG_HOME/bin/slug" . build --project examples/themed --config site-subpath.toml
 ```
 
 site.toml selects ../../themes/slug-docs directly. No local theme copy or

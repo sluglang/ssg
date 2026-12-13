@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Migrate SSG and Pages CI to Slug v0.8.0. Pin the project's seven direct
+  clutches in `project.toml` and launch the generator with `slug .`.
+
 - Pin the Slug v0.7.0 Linux release for Pages verification and publishing.
 
 - Use split channel ends for preview and watch on the local Slug checkout.

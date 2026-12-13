@@ -9,7 +9,7 @@ order = 20
 Run the entrypoint from the SSG checkout with the configured release executable:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug <build|check|serve> [options]
+"$SLUG_HOME/bin/slug" . <build|check|serve> [options]
 ```
 
 ## Commands
@@ -39,9 +39,9 @@ Values use separate arguments, not `--name=value`. Duplicate options and conflic
 ## Useful checks
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website --config site-preview.toml
-"$SLUG_HOME/target/release/slug" src/main.slug build --project my-site --drafts
+"$SLUG_HOME/bin/slug" . check --project website
+"$SLUG_HOME/bin/slug" . check --project website --config site-preview.toml
+"$SLUG_HOME/bin/slug" . build --project my-site --drafts
 ```
 
 Draft inclusion does not add drafts to search or sitemap indexes. Preview serves only generated files; source files, ownership markers, directory listings, and files subsequently added to output remain unavailable. There is no browser live reload, init, or clean command yet. Try preview in the [tutorial](../getting-started/first-site.md#view-it-locally).

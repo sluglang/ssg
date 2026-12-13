@@ -50,15 +50,15 @@ authoring guides, and configuration/CLI/library references. The source is in
 website/; the generated artifact is website/dist. Build it from this checkout:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website
+"$SLUG_HOME/bin/slug" . check --project website
+"$SLUG_HOME/bin/slug" . build --project website
 ```
 
 The default build targets the proposed https://ssg.sluglang.org/ canonical URL.
 A separate example-host config verifies subpaths. [GitHub Pages setup](docs/github-pages.md)
 is documented separately from the local build. The POC config site-github.toml
 targets https://sluglang.github.io/ssg/; the hosted workflow installs the
-checksum-pinned Slug v0.7.0 release and selects the configured Pages mount.
+checksum-pinned Slug v0.8.0 release and selects the configured Pages mount.
 See [the website guide](docs/website.md) for scope and verification. The complete
 local gate is `python3 scripts/verify-website.py`; [CI setup](docs/website-ci.md)
 describes hosted checks, automatic deployment for website/ changes pushed to
@@ -73,22 +73,23 @@ next build, and native watch follows the external theme as well as the project.
 
 ## Run
 
-Use the existing full Slug checkout runtime with split channel ends and
-`project.toml` discovery. The verified checkout revision is `7f518013`,
-whose runner reports Slug 0.6.0. It uses the core, filesystem, Markdown and
-Mustache clutches.
+Use an existing full Slug v0.8.0 release. Set `SLUG_HOME` to the absolute path
+of the unpacked release and run commands from the SSG checkout. `project.toml`
+pins the project's Slug dependencies. Run `deps fetch` once to cache them
+before offline runs.
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug --help
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website --port 8000
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website --watch
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/minimal
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/minimal
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/documentation
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/documentation --config site-subpath.toml
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/configured
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/configured --drafts
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" deps fetch
+"$SLUG_HOME/bin/slug" . --help
+"$SLUG_HOME/bin/slug" . serve --project website --port 8000
+"$SLUG_HOME/bin/slug" . serve --project website --watch
+"$SLUG_HOME/bin/slug" . check --project examples/minimal
+"$SLUG_HOME/bin/slug" . build --project examples/minimal
+"$SLUG_HOME/bin/slug" . build --project examples/documentation
+"$SLUG_HOME/bin/slug" . check --project examples/documentation --config site-subpath.toml
+"$SLUG_HOME/bin/slug" . build --project examples/configured
+"$SLUG_HOME/bin/slug" . check --project examples/configured --drafts
+"$SLUG_HOME/bin/slug" tests/all.slug
 node --test tests/search-client.test.js tests/code-copy.test.js
 python3 tests/check-preview.py
 python3 tests/check-watch.py

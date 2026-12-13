@@ -7,8 +7,8 @@ JavaScript bundler, or website framework is involved.
 ## Build from the repository root
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website
+"$SLUG_HOME/bin/slug" . check --project website
+"$SLUG_HOME/bin/slug" . build --project website
 python3 tests/check-website.py website/dist --canonical https://ssg.sluglang.org/
 ```
 
@@ -20,7 +20,7 @@ one build process at a time and retain the normal SSG ownership/staging rules.
 Build and serve generated snapshots with the existing HTTP/TCP clutches:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website --port 8000
+"$SLUG_HOME/bin/slug" . serve --project website --port 8000
 ```
 
 Visit http://127.0.0.1:8000/. Search requires JavaScript and an HTTP(S) origin.
@@ -37,12 +37,12 @@ with search and sitemap generation enabled. This configures generated URLs; it
 does not create DNS records or publish the site. site-preview.toml retains the
 example host https://example.com/ssg/ for independent subpath verification.
 site-github.toml targets the POC at https://sluglang.github.io/ssg/. The hosted
-workflow installs the checksum-pinned Slug v0.7.0 release, then selects project/root config from Pages
+workflow installs the checksum-pinned Slug v0.8.0 release, then selects project/root config from Pages
 metadata; it no longer requires a self-hosted runner. See [CI setup](../docs/website-ci.md).
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website --config site-preview.toml
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website --config site-preview.toml
+"$SLUG_HOME/bin/slug" . check --project website --config site-preview.toml
+"$SLUG_HOME/bin/slug" . build --project website --config site-preview.toml
 python3 tests/check-website.py website/dist --base-path /ssg --canonical https://example.com/ssg/
 ```
 
@@ -89,7 +89,7 @@ It includes source/client tests, root/subpath artifact checks, deterministic
 rebuilds, and negative link checks, then prepares website/dist for review.
 [Workflow setup](../docs/website-ci.md) documents the release-package
 workflow and successful POC runs. The disposable runner
-pins the complete v0.7.0 archive. Local verification uses the existing Slug checkout runner.
+pins the complete v0.8.0 archive. Local verification uses the existing Slug release runner.
 Website changes pushed or merged to master verify and deploy automatically;
 manual verification-only and deployment runs remain available.
 
@@ -100,7 +100,7 @@ been run. Native --watch observes both project and shared-theme source edits.
 Individual tests remain available:
 
 ```sh
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" tests/all.slug
 node --test tests/search-client.test.js tests/code-copy.test.js
 python3 tests/check-preview.py
 python3 tests/check-watch.py

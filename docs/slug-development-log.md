@@ -2203,3 +2203,24 @@ marker alongside the still-reserved `slug.toml` configuration file.
 The published v0.6.0 tag still declares the combined channel type. The Pages
 archive pin therefore needs a future compatible release. This is a version
 boundary; no upstream defect was found.
+
+## Slug 0.8.0 project tooling migration
+
+The configured `SLUG_HOME` points to a release installation. The previously
+documented `"$SLUG_HOME/target/release/slug" --version` exits 127 because the
+checkout executable is missing. The existing installation has `bin/slug` and
+a catalogue whose checksum matches the v0.8.0 release asset. The difference
+is the published installation layout. After confirmation, the existing
+`bin/slug` reported `slug-vm 0.8.0 (fa712ec, build 13)`. The release runner
+added the seven direct clutches with `slug add`. `deps fetch` populated an
+isolated `SLUG_ROOT`, and `deps tree` confirmed the pinned providers and their
+transitive dependencies. The repository's `slug.toml` was a placeholder and
+was removed. `project.toml` remains the project marker and pins the clutches.
+
+The release metadata and its published SHA256SUMS agree on the Linux archive
+checksum used by Pages CI. With `SLUG_OFFLINE=1`, `python3 scripts/verify-website.py`
+passed 195 Slug tests, 16 browser tests, six Python checks, and deterministic
+root and subpath builds. `python3 tests/check-preview.py` passed both mounts.
+`python3 tests/check-watch.py` passed outside the sandbox, where macOS FSEvents
+can deliver events. A separate `site-github.toml` check and build passed
+artifact verification for 33 pages under `/ssg`. Hosted CI remains unverified.

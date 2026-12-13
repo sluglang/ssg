@@ -38,7 +38,7 @@ def exercise(runner, root, mount, html_mode):
     (root / "site.toml").write_text(
         f'[site]\nurl = "https://example.com{mount}/"\n'
         f'[build]\nclean_urls = {str(not html_mode).lower()}\n[features]\nsearch = true\nsitemap = true\n')
-    command = [str(runner), str(REPO / "src/main.slug"), "serve", "--project", str(root),
+    command = [str(runner), str(REPO), "serve", "--project", str(root),
                "--output", "preview", "--drafts", "--port", "0"]
     log = root / "server.log"
     with log.open("w") as output:
@@ -95,7 +95,7 @@ def exercise(runner, root, mount, html_mode):
             assert fetch(port, mount + "/")[2] == home
             before = hashes(root / "preview")
             (root / "content/index.md").write_text("# Invalid\n\n[Missing](missing.md)\n")
-            failed = subprocess.run([str(runner), str(REPO / "src/main.slug"), "build",
+            failed = subprocess.run([str(runner), str(REPO), "build",
                                      "--project", str(root), "--output", "preview"],
                                     cwd=REPO, capture_output=True, text=True, timeout=20)
             assert failed.returncode != 0 and "SSG-LINK-002" in failed.stderr + failed.stdout
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     installation = os.environ.get("SLUG_HOME", "")
     if not installation or not Path(installation).is_absolute():
         raise SystemExit("Set SLUG_HOME to the existing approved installation's absolute path")
-    runner = Path(installation) / "target/release/slug"
+    runner = Path(installation) / "bin/slug"
     if not runner.is_file() or not os.access(runner, os.X_OK):
         raise SystemExit(f"Configured Slug executable is unavailable: {runner}")
     with tempfile.TemporaryDirectory(prefix="ssg-preview-", dir="/private/tmp" if Path("/private/tmp").is_dir() else None) as scratch:

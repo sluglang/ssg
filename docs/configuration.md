@@ -5,9 +5,9 @@ file keeps convention-based behavior; an explicitly selected missing file
 is an error.
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/configured
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/configured
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/configured --config site.toml --output dist --strict
+"$SLUG_HOME/bin/slug" . build --project examples/configured
+"$SLUG_HOME/bin/slug" . check --project examples/configured
+"$SLUG_HOME/bin/slug" . build --project examples/configured --config site.toml --output dist --strict
 ```
 
 Configuration precedence is built-in defaults, then the selected TOML file,

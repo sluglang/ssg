@@ -39,7 +39,7 @@ def exercise(runner, scratch):
     original_config = '[site]\nurl = "https://example.com/"\n[features]\nsearch = true\nsitemap = true\n'
     (root / "site.toml").write_text(original_config)
     log = scratch / "watch.log"
-    command = [str(runner), str(REPO / "src/main.slug"), "serve", "--watch", "--project", str(root), "--port", "0"]
+    command = [str(runner), str(REPO), "serve", "--watch", "--project", str(root), "--port", "0"]
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=REPO, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -136,7 +136,7 @@ def exercise_shutdown(runner, scratch, lose_root):
     root.mkdir()
     (root / "index.md").write_text("# Shutdown\n")
     log = scratch / (root.name + ".log")
-    command = [str(runner), str(REPO / "src/main.slug"), "serve", "--watch", "--project", str(root), "--port", "0"]
+    command = [str(runner), str(REPO), "serve", "--watch", "--project", str(root), "--port", "0"]
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=REPO, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -176,7 +176,7 @@ def exercise_shared_theme(runner, scratch):
         (theme / "assets/example.txt").write_text("original")
     (root / "site.toml").write_text("[theme]\npath='../shared-a'\n")
     log = scratch / "shared-theme.log"
-    command = [str(runner), str(REPO / "src/main.slug"), "serve", "--watch", "--project", str(root), "--port", "0"]
+    command = [str(runner), str(REPO), "serve", "--watch", "--project", str(root), "--port", "0"]
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=REPO, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -222,7 +222,7 @@ def exercise_content_mounts(runner, scratch):
     config = "[site]\nurl='https://example.com/ssg/'\n[content]\nmounts=[{path='../manual',prefix='docs',exclude=['internal']}]\n"
     (root / "site.toml").write_text(config)
     log = scratch / "content-mounts.log"
-    command = [str(runner), str(REPO / "src/main.slug"), "serve", "--watch", "--project", str(root.relative_to(scratch)), "--port", "0"]
+    command = [str(runner), str(REPO), "serve", "--watch", "--project", str(root.relative_to(scratch)), "--port", "0"]
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=scratch, stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -277,7 +277,7 @@ if __name__ == "__main__":
     installation = os.environ.get("SLUG_HOME", "")
     if not installation or not Path(installation).is_absolute():
         raise SystemExit("Set SLUG_HOME to the existing approved installation's absolute path")
-    runner = Path(installation) / "target/release/slug"
+    runner = Path(installation) / "bin/slug"
     if not runner.is_file() or not os.access(runner, os.X_OK):
         raise SystemExit(f"Configured Slug executable is unavailable: {runner}")
     with tempfile.TemporaryDirectory(prefix="ssg-watch-", dir="/private/tmp") as scratch:

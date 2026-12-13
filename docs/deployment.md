@@ -111,9 +111,9 @@ No general URL encoder/parser is claimed by retaining this boundary.
 The same documentation content can be built for either mount:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/documentation
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/documentation --config site-subpath.toml
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/documentation --config site-subpath.toml
+"$SLUG_HOME/bin/slug" . build --project examples/documentation
+"$SLUG_HOME/bin/slug" . check --project examples/documentation --config site-subpath.toml
+"$SLUG_HOME/bin/slug" . build --project examples/documentation --config site-subpath.toml
 ```
 
 Both configurations use the same owned dist output; the final build selects its

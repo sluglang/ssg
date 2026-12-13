@@ -42,15 +42,18 @@ jobs:
           node-version: '22'
       - name: Install the pinned complete Slug release
         run: |
-          release_archive="$RUNNER_TEMP/slug-0.7.0-linux-x86_64.tar.gz"
-          release_home="$RUNNER_TEMP/slug-0.7.0-linux-x86_64"
-          curl --fail --location --retry 3 --output "$release_archive" https://github.com/sluglang/slug-rs/releases/download/v0.7.0/slug-0.7.0-linux-x86_64.tar.gz
-          printf '%s  %s\n' '00dd07755cd30ffc4a2fd789f399761624c602284389c58f84e38eee6d622560' "$release_archive" | sha256sum --check --strict
+          release_archive="$RUNNER_TEMP/slug-0.8.0-linux-x86_64.tar.gz"
+          release_home="$RUNNER_TEMP/slug-0.8.0-linux-x86_64"
+          curl --fail --location --retry 3 --output "$release_archive" https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-0.8.0-linux-x86_64.tar.gz
+          printf '%s  %s\n' 'ee047fe421bdfc2355ed9f9ddde5379fbc6fef1e08c429337bc2a614df468bda' "$release_archive" | sha256sum --check --strict
           tar -xzf "$release_archive" -C "$RUNNER_TEMP"
           test -x "$release_home/bin/slug"
           printf 'SLUG_HOME=%s\n' "$release_home" >> "$GITHUB_ENV"
+      - name: Fetch the pinned project clutches
+        run: |
+          "$SLUG_HOME/bin/slug" deps fetch
       - name: Verify the generator and authored website
-        run: python3 scripts/verify-website.py --runtime-layout release
+        run: python3 scripts/verify-website.py
       - name: Read configured Pages settings
         if: github.event_name == 'push' || inputs.deploy
         id: pages
@@ -72,8 +75,8 @@ jobs:
           SSG_BASE_PATH: ${{ steps.target.outputs.base_path }}
           SSG_CANONICAL: ${{ steps.target.outputs.canonical }}
         run: |
-          "$SLUG_HOME/bin/slug" src/main.slug check --project website --config "$SSG_CONFIG"
-          "$SLUG_HOME/bin/slug" src/main.slug build --project website --config "$SSG_CONFIG"
+          "$SLUG_HOME/bin/slug" . check --project website --config "$SSG_CONFIG"
+          "$SLUG_HOME/bin/slug" . build --project website --config "$SSG_CONFIG"
           python3 tests/check-website.py website/dist --base-path "$SSG_BASE_PATH" --canonical "$SSG_CANONICAL"
       - name: Save the verified review artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

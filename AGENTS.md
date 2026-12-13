@@ -12,11 +12,12 @@ failures before changing the environment.
 ## Project details
 
 - Purpose: generate deterministic static HTML from Markdown; see docs/ssg-brief.md.
-- Runtime: existing $SLUG_HOME/target/release/slug, Slug 0.6.0 full build.
-  Verified with the installed runner and source checkout 7f518013172fe79a70c4a623620646c940df5b3a.
-  The checkout has split channel ends and uses project.toml for discovery.
-- Required clutches: slug.core, slug.io.fs, slug.text.markdown, slug.text.mustache;
-  matching installed native filesystem library. Current filesystem support is POSIX.
+- Runtime: existing Slug 0.8.0 release at `$SLUG_HOME/bin/slug`. Set
+  `SLUG_HOME` to the absolute path of the release directory containing `bin/`,
+  `lib/`, and `catalogue.toml`.
+- `project.toml` pins the clutches SSG imports. Use `slug add <name>` to
+  update pins and `slug deps fetch` to populate the cache before offline runs.
+  Current filesystem support is POSIX.
 - Source: src/main.slug handles CLI input/output; src/ssg/paths.slug validates
   paths/routes, io.slug handles files/discovery, render.slug prepares HTML,
   site.slug exposes load/discover/plan/write/build; config.slug validates TOML and
@@ -32,9 +33,9 @@ failures before changing the environment.
   snippets, urls.slug validates deployment mounts/joins public URLs, and
   indexes.slug generates search/sitemaps/reservations, and resources.slug holds
   built-in HTML/styles plus the embedded browser search script.
-- Run: "$SLUG_HOME/target/release/slug" src/main.slug build --project website
-- Validate: "$SLUG_HOME/target/release/slug" src/main.slug check --project website
-- Tests: "$SLUG_HOME/target/release/slug" tests/all.slug
+- Run: "$SLUG_HOME/bin/slug" . build --project website
+- Validate: "$SLUG_HOME/bin/slug" . check --project website
+- Tests: "$SLUG_HOME/bin/slug" tests/all.slug
   Browser client tests: node --test tests/search-client.test.js tests/code-copy.test.js
   Live preview checks: python3 tests/check-preview.py (existing HTTP/TCP native
   support and Python without optimization; ephemeral loopback ports).
@@ -84,11 +85,9 @@ failures before changing the environment.
 - CI: client.yml runs hosted client checks on push/PR. website.yml automatically
   verifies/deploys pushes to master that change website/**, including PR merges.
   Manual dispatch on master remains available with deploy=false by default.
-  It uses ubuntu-24.04 and the complete Slug v0.7.0 Linux release. Verify archive
-  SHA-256 00dd07755cd30ffc4a2fd789f399761624c602284389c58f84e38eee6d622560
-  before unpacking; use bin/slug and --runtime-layout release in CI. No source
-  build/staging is needed for the published archive. Local commands use the
-  existing checkout runtime.
+  It uses ubuntu-24.04 and the complete Slug v0.8.0 Linux release. Verify archive
+  SHA-256 ee047fe421bdfc2355ed9f9ddde5379fbc6fef1e08c429337bc2a614df468bda
+  before unpacking. CI runs `deps fetch` with the release runner before verification.
   Pages metadata selects site-github.toml (/ssg) or site.toml (custom root).
   GitHub CLI authentication is available. The original v0.5.0 verification run 46170713437 and
   deployment run 46170781090 passed; POC live at https://sluglang.github.io/ssg/.
@@ -117,7 +116,8 @@ failures before changing the environment.
   evidence or reproduction, expected/actual behavior, workaround, and status;
   distinguish documented limitations from defects.
 
-- Use `$SLUG_HOME/target/release/slug` for all Slug commands. Do not download,
+- Use `$SLUG_HOME/bin/slug` for all Slug commands. Obtain confirmation
+  before adding or fetching dependencies that require network access. Do not download,
   clone, install, build, rebuild, or substitute a Slug runtime or stage native
   clutches without explicit user confirmation. If the configured installation
   is missing or unusable, report the issue and ask how to proceed; do not fall

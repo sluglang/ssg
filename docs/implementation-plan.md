@@ -1,6 +1,6 @@
 # Implementation plan
 
-Last reviewed: 2026-12-09.
+Last reviewed: 2026-12-12.
 
 The [brief](ssg-brief.md) defines intended behavior. This checklist tracks
 delivery against it; it does not make the entire brief part of the current
@@ -39,6 +39,15 @@ Slug 0.6.0 migration:
 - [x] Reserve the `project.toml` marker from local asset publication.
 - [x] Pin the official 0.7.0 Linux archive with split channel ends and verify its published checksum.
 - [ ] Verify the 0.7.0 Pages workflow on a hosted runner.
+
+Slug 0.8.0 migration:
+
+- [x] Update run, preview, and verification tooling for the release layout and project entrypoint.
+- [x] Pin the official 0.8.0 Linux archive in Pages CI and verify its published checksum.
+- [x] Pin SSG's direct clutch dependencies with `slug add` and verify the resolved dependency tree.
+- [x] Run the complete website gate, live preview, and native watch on Slug 0.8.0.
+- [x] Build and verify the 33-page GitHub Pages artifact at `/ssg` locally.
+- [ ] Verify the 0.8.0 Pages workflow on a hosted runner.
 
 ## How to maintain this plan
 
@@ -374,16 +383,16 @@ Slug struggles, library suggestions, and observed/suspected defects.
 Run focused tests for changed behavior, followed by the application suite:
 
 ```sh
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" tests/all.slug
 node --test tests/search-client.test.js tests/code-copy.test.js
 python3 tests/check-preview.py
 python3 tests/check-watch.py
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/minimal
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/documentation
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/configured
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/minimal
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/documentation
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/configured
+"$SLUG_HOME/bin/slug" . check --project examples/minimal
+"$SLUG_HOME/bin/slug" . check --project examples/documentation
+"$SLUG_HOME/bin/slug" . check --project examples/configured
+"$SLUG_HOME/bin/slug" . build --project examples/minimal
+"$SLUG_HOME/bin/slug" . build --project examples/documentation
+"$SLUG_HOME/bin/slug" . build --project examples/configured
 ```
 
 For build changes, compare repeated output and verify failed builds preserve

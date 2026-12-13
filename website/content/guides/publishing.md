@@ -47,15 +47,15 @@ python3 scripts/verify-website.py
 
 It runs source/client tests, validates normal and subpath artifacts, checks repeated hashes, and confirms broken links fail. It builds the review artifact only after those checks pass. Node and Python are development tools here; the generation pipeline remains Slug.
 
-This website's workflow verifies and deploys automatically when a push to `master` changes files under `website/`, including a pull request merged into `master`. The workflow verifies the checksum of the Slug v0.7.0 Linux archive before using its runner and clutches. Manual runs remain available, with deployment off by default for a verification-only run.
+This website's workflow verifies and deploys automatically when a push to `master` changes files under `website/`, including a pull request merged into `master`. The workflow verifies the checksum of the Slug v0.8.0 Linux archive before using its runner and clutches. Manual runs remain available, with deployment off by default for a verification-only run.
 
 ## This site's hosting configurations
 
 From the SSG checkout, build this website locally:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website
+"$SLUG_HOME/bin/slug" . check --project website
+"$SLUG_HOME/bin/slug" . build --project website
 ```
 
 The default configuration targets the proposed `https://ssg.sluglang.org/` address and enables sitemap generation. This sets generated URLs, not DNS or hosting. `website/site-preview.toml` uses the reserved example host `https://example.com/ssg/` to exercise canonical URLs, subpaths, and sitemap generation. It is a verification configuration, not a claimed production address.
@@ -63,7 +63,7 @@ The default configuration targets the proposed `https://ssg.sluglang.org/` addre
 `website/site-github.toml` targets the proof-of-concept project URL `https://sluglang.github.io/ssg/`. The workflow selects it for that mount, or the default root config once Pages is configured for the custom domain. Both use the same content and presentation. Pages settings, authentication, and a successful workflow run are required before the site is live.
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website --config site-preview.toml
+"$SLUG_HOME/bin/slug" . build --project website --config site-preview.toml
 ```
 
 Review the canonical URL and generated artifact before deployment. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) can serve the static output once its repository and custom-domain settings are configured. These commands only write local output; they do not publish to an external host.

@@ -11,16 +11,16 @@ instead, so links receive /ssg until the custom domain is configured. This setti
 From the repository root, using the existing approved installation:
 
 ```sh
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" tests/all.slug
 node --test tests/search-client.test.js
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website
+"$SLUG_HOME/bin/slug" . check --project website
+"$SLUG_HOME/bin/slug" . build --project website
 python3 tests/check-website.py website/dist --canonical https://ssg.sluglang.org/
 ```
 
 The deployment artifact is website/dist, with index.html at its root. It contains
 static files and requires no Slug runtime on GitHub Pages. The hosted workflow now
-uses the checksum-pinned Slug v0.7.0 release on a disposable GitHub-hosted runner;
+uses the checksum-pinned Slug v0.8.0 release on a disposable GitHub-hosted runner;
 see [CI setup](website-ci.md). Keep generated output out of source commits.
 
 ## Repository eligibility and setup

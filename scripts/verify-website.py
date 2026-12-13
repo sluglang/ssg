@@ -53,7 +53,7 @@ def resolve_runner(installation, layout):
     return runner
 
 
-def main(runtime_layout="checkout"):
+def main(runtime_layout="release"):
     if not __debug__:
         raise VerificationError("Run without -O or PYTHONOPTIMIZE; artifact checks require assertions")
     runner = resolve_runner(os.environ.get("SLUG_HOME", ""), runtime_layout)
@@ -61,7 +61,7 @@ def main(runtime_layout="checkout"):
     if node is None:
         raise VerificationError("The existing Node installation is required for client tests")
     environment = dict(os.environ, PYTHONOPTIMIZE="0", PYTHONDONTWRITEBYTECODE="1")
-    cli = [runner, REPO / "src/main.slug"]
+    cli = [runner, REPO]
     checker = [sys.executable, "-B", REPO / "tests/check-website.py"]
     run([runner, REPO / "tests/themes-only.slug"], environment)
     run([runner, REPO / "tests/all.slug"], environment)
@@ -140,7 +140,7 @@ def main(runtime_layout="checkout"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime-layout", choices=["checkout", "release"], default="checkout",
+    parser.add_argument("--runtime-layout", choices=["checkout", "release"], default="release",
                         help="Explicit installation layout; never falls back to another executable")
     options = parser.parse_args()
     try:

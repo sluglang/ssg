@@ -3,7 +3,7 @@
 Run from the SSG checkout with the existing full Slug installation:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website
+"$SLUG_HOME/bin/slug" . serve --project website
 ```
 
 `serve` validates, builds, and publishes the project through the same stages as
@@ -41,7 +41,7 @@ HTTP library's last-value rule.
 The printed URL includes the configured deployment prefix. For example:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website --config site-preview.toml --port 0
+"$SLUG_HOME/bin/slug" . serve --project website --config site-preview.toml --port 0
 ```
 
 Open the printed `http://127.0.0.1:<port>/ssg/` URL. Files outside `/ssg/` remain
@@ -56,7 +56,7 @@ inputs. Running a separate build does not replace the active snapshot.
 For automatic rebuilds on macOS, use the installed native filesystem watch API:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug serve --project website --watch
+"$SLUG_HOME/bin/slug" . serve --project website --watch
 ```
 
 Monitoring starts before input discovery and initial publication. The recursive
@@ -103,7 +103,7 @@ not rebuilding or replacing the runtime. See the
 Pure handler/CLI tests run with the application suite:
 
 ```sh
-"$SLUG_HOME/target/release/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" tests/all.slug
 python3 tests/check-preview.py
 python3 tests/check-watch.py
 ```

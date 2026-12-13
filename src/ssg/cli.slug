@@ -3,11 +3,11 @@ val {contains} = import("slug.std")
 val strings = import("slug.string")
 
 export val help:str = 'Slug Site Generator
-Usage: slug src/main.slug <build|check|serve> [options]
-       slug src/main.slug init --project <new-directory> [--theme <directory|bundle>]
-       slug src/main.slug theme check <directory>
-       slug src/main.slug theme pack <directory> <bundle.ssg-theme>
-       slug src/main.slug theme unpack <bundle.ssg-theme> <new-directory>
+Usage: slug . <build|check|serve> [options]
+       slug . init --project <new-directory> [--theme <directory|bundle>]
+       slug . theme check <directory>
+       slug . theme pack <directory> <bundle.ssg-theme>
+       slug . theme unpack <bundle.ssg-theme> <new-directory>
   --project <directory>   Project directory (default: .)
   --config <file>         Project-relative TOML file (default: site.toml)
   --output <directory>    Project-relative output override (default: dist)

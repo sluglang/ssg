@@ -1,20 +1,19 @@
 # Website verification and Pages proof of concept
 
-The hosted workflow uses the complete [Slug v0.7.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.7.0).
-It downloads the Linux archive, verifies its pinned SHA-256, and unpacks the runner,
-modules, and native libraries together. This release includes split channel ends
-and `project.toml` discovery.
+The hosted workflow uses the complete [Slug v0.8.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.8.0).
+It verifies and unpacks the Linux release archive, then fetches the clutches
+pinned by `project.toml` before running the verification gate.
 
 ## Local verification
 
 ```sh
+"$SLUG_HOME/bin/slug" deps fetch
 python3 scripts/verify-website.py
 ```
 
-This requires the existing full Slug checkout runtime with split channel ends,
-absolute SLUG_HOME, Node, and Python 3 without optimization. The verified checkout
-revision is `7f518013`, whose runner reports Slug 0.6.0. It invokes only $SLUG_HOME/target/release/slug;
-there are no local downloads, runtime builds, staging, or PATH fallbacks.
+Use an existing full Slug v0.8.0 release, Node, and Python 3 without optimization.
+Set `SLUG_HOME` to the absolute release directory. `deps fetch` populates the
+clutch cache, and subsequent verification can run with `SLUG_OFFLINE=1`.
 The gate runs shared-theme and installation-file protection tests in Slug,
 then Slug/client/Pages-target tests and deterministic root/subpath checks. Both
 the website and Field Notes consume themes/slug-docs directly; no preparation
@@ -26,8 +25,8 @@ ssg.sluglang.org canonical root. Run one verifier/build writer at a time.
 To review the project-URL proof of concept afterward:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project website --config site-github.toml
-"$SLUG_HOME/target/release/slug" src/main.slug build --project website --config site-github.toml
+"$SLUG_HOME/bin/slug" . check --project website --config site-github.toml
+"$SLUG_HOME/bin/slug" . build --project website --config site-github.toml
 python3 tests/check-website.py website/dist --base-path /ssg --canonical https://sluglang.github.io/ssg/
 ```
 
@@ -47,17 +46,15 @@ passed verification, packaging, and deployment without a manual dispatch. All
 22 public HTTPS files matched its reviewed artifact after publication.
 
 The build job uses ubuntu-24.04 and Node 22. It downloads
-slug-0.7.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
-SHA-256 00dd07755cd30ffc4a2fd789f399761624c602284389c58f84e38eee6d622560
+slug-0.8.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
+SHA-256 ee047fe421bdfc2355ed9f9ddde5379fbc6fef1e08c429337bc2a614df468bda
 before extraction. This value matches both release asset metadata and SHA256SUMS.
 The full archive includes the core/filesystem/TCP native libraries and the
 Markdown/Mustache modules. Its layout is bin/slug, lib/, and clutch/.
 
-The verifier explicitly selects --runtime-layout release for this installation.
-Without that flag, local verification still requires target/release/slug. Neither
-mode falls back to PATH or the other layout; archive files are never copied into
-a fake checkout layout. Publishing does not require a native watch session;
-native watch remains macOS-only.
+The verifier defaults to `bin/slug`. Use `--runtime-layout checkout` to select
+`target/release/slug` explicitly for a compatible source checkout. Native watch
+remains macOS-only.
 
 For deploy=false, the final review artifact targets https://sluglang.github.io/ssg/
 without accessing Pages settings. For deploy=true, configure-pages reads the

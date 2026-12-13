@@ -67,8 +67,8 @@ hierarchy, breadcrumbs, and section-scoped previous/next behavior, and
 ## Drafts and hidden pages
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project examples/configured --drafts
-"$SLUG_HOME/target/release/slug" src/main.slug build --project examples/configured --drafts
+"$SLUG_HOME/bin/slug" . check --project examples/configured --drafts
+"$SLUG_HOME/bin/slug" . build --project examples/configured --drafts
 ```
 
 build.drafts=true in site.toml also includes drafts. CLI --drafts takes

@@ -1,2 +1,30 @@
 name = "ssg"
 version = "0.1.0"
+
+[dependencies.slug-core]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-core-0.8.0.clutch"
+sha256 = "12836cf225afd87bcddfcaf637c1e58ed38a2fe1e301385f212b5c5caa4ee42d"
+
+[dependencies.slug-crypto]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-crypto-0.8.0.clutch"
+sha256 = "2ca4d50e8da07ac606f7e47091096f4dc8a1c17a0f0712120a6762e2558a92cd"
+
+[dependencies.slug-io-fs]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-io-fs-0.8.0.clutch"
+sha256 = "64d0e260fc5cdbf61cc61abdf2ebc91f48ee9166a82bf6db76674d3e4471dc56"
+
+[dependencies.slug-net-http]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-net-http-0.8.0.clutch"
+sha256 = "af6abc11ba203aec79ea6d01cb608e3fa82b99ddde3304a1c3bd24633fe876ac"
+
+[dependencies.slug-net-tcp]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-net-tcp-0.8.0.clutch"
+sha256 = "84c18812d62cfe0676fd166b2bf5bcbd2e5a53f71bad1b7695bcdaddd6e4037b"
+
+[dependencies.slug-text-markdown]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-text-markdown-0.8.0.clutch"
+sha256 = "10fd05a6e89345f582de798f6df69b43c301672ff53210f5b7501ad023f8686d"
+
+[dependencies.slug-text-mustache]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-text-mustache-0.8.0.clutch"
+sha256 = "8188a407e57bb67d3c809a212764771002ff46ebae4f916447c1a39357f5762d"

@@ -1,6 +1,7 @@
 # Installed library audit
 
-The application targets the APIs in Slug 0.7.0. The migration uses typed contracts
+The application targets the APIs in Slug 0.8.0. Its `project.toml` pins the
+clutches that provide those APIs. The migration uses typed contracts
 for filesystem data, Markdown trees, Mustache templates, and HTTP preview
 callbacks. The older version and revision references below record earlier audits.
 
@@ -44,8 +45,8 @@ ancestors. Absolute theme paths require absolute projects to keep overlap checks
 comparable. The current installed runtime also removes copy syntax in favor of
 record updates with +; application call sites and tests now use that syntax.
 
-No runtime rebuilds, installations, native clutch staging, network access,
-or source execution are part of a site build.
+Once the pinned clutches are cached, a site build can run offline with
+`SLUG_OFFLINE=1`. The build treats Markdown and code snippets as content.
 
 This first slice supports POSIX filesystems and ASCII URL path characters.
 Links remain as authored until milestone 4; use deployed routes for now.

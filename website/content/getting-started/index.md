@@ -10,13 +10,11 @@ SSG turns Markdown into static HTML. Add content, run a check, and build an outp
 
 ## What you need
 
-Use the full Slug checkout runtime with split channel ends, `project.toml` discovery, and the core, filesystem, Markdown tree, and Mustache APIs. Slug v0.7.0 includes these APIs. SSG runs the existing executable at `$SLUG_HOME/target/release/slug`; it does not ship an installer or download a runtime for you.
-
-Work from this SSG checkout. Confirm the configured runner is available:
+Use a full Slug v0.8.0 release and set `SLUG_HOME` to the absolute path of its unpacked directory. From the SSG checkout, check the runner version and fetch the clutches pinned in `project.toml`:
 
 ```sh
-test -x "$SLUG_HOME/target/release/slug"
-"$SLUG_HOME/target/release/slug" --help
+"$SLUG_HOME/bin/slug" --version
+"$SLUG_HOME/bin/slug" deps fetch
 ```
 
 The [Slug language repository](https://github.com/sluglang/slug-rs) documents the language and runtime. SSG currently supports POSIX filesystem paths.
@@ -41,8 +39,8 @@ Only `content/` and your Markdown are needed for the simplest convention-based p
 From the SSG checkout:
 
 ```sh
-"$SLUG_HOME/target/release/slug" src/main.slug check --project my-site
-"$SLUG_HOME/target/release/slug" src/main.slug build --project my-site
+"$SLUG_HOME/bin/slug" . check --project my-site
+"$SLUG_HOME/bin/slug" . build --project my-site
 ```
 
 `check` prepares the complete site without writing output. `build` stages and publishes the plan into the project's `dist/` directory. Generated pages need no Slug runtime on the host.
