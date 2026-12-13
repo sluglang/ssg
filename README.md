@@ -9,7 +9,7 @@ are in [the brief](docs/ssg-brief.md). Track completed work and next steps in
 Use the full [Slug 0.8.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.8.0)
 and set `SLUG_HOME` to its unpacked directory. Download the SSG clutch from
 [GitHub Releases](https://github.com/sluglang/ssg/releases) into a working
-directory for your site. For 0.1.0, use these commands once the release is published:
+directory for your site. For 0.1.0, use these commands:
 
 ```sh
 version=0.1.0

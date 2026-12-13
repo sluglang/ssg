@@ -14,7 +14,7 @@ Use the full [Slug v0.8.0 release](https://github.com/sluglang/slug-rs/releases/
 
 ## Download SSG
 
-Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands use the 0.1.0 download URL once the release is published. Run them from a directory where you want to keep the archive and create your site:
+Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands download 0.1.0. Run them from a directory where you want to keep the archive and create your site:
 
 ```sh
 version=0.1.0
