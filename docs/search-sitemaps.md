@@ -86,6 +86,12 @@ pointer activation can move focus out of the input before the link's native clic
 finishes. Outside pointer/focus interaction and Escape dismiss the panel. Result
 links retain normal browser navigation, including modified clicks.
 
+`/` focuses the search input from anywhere except another field. Down and Up
+move focus through the results, Up from the first returning to the input, and
+Enter follows the focused link. Enter in the input follows the first result for
+the text shown. Escape closes the panel and leaves search, keeping the query for
+next time.
+
 The browser client fetches the same-origin index lazily on the first nonempty
 query and shares successful loads during the page session. Failed loads can be
 retried. It handles loading, no matches, unavailable/invalid indexes, debounced

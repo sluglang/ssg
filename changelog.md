@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Focus search with `/`, move through results with the arrow keys, and follow
+  one with Enter. Escape cancels.
+
 - Rank search results by whole words, label them with their section, and excerpt
   the text around the match. A section can collect its results apart with
   `search = "secondary"`.

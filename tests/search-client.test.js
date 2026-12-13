@@ -13,6 +13,10 @@ class Element {
   contains(target) { return target === this || this.children.some(child => child.contains(target)); }
   replaceChildren(...children) { this.text = ""; this.children = children; }
   addEventListener(event, handler) { this.events[event] = handler; }
+  focus() { this.onfocus?.(this); }
+  blur() { this.blurred = true; }
+  select() { this.selected = true; }
+  click() { this.clicked = true; }
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const page = (url, title, text = "body", description = "") => ({url, title, text, description, headings: []});
@@ -22,6 +26,7 @@ function setup(fetcher, path = "/docs/search.json") {
   const input = new Element("input");
   const status = new Element("p");
   const results = new Element("ol");
+  input.tagName = "INPUT";
   form.append(input, status, results);
   form.dataset.index = path;
   const selectors = {"input[name=q]": input, "[data-search-status]": status, "[data-search-results]": results};
@@ -39,13 +44,25 @@ function setup(fetcher, path = "/docs/search.json") {
     clearTimeout: id => timers.delete(id),
   });
   vm.runInContext(source, context);
-  return {input, status, results, calls: () => calls,
+  let focused = null;
+  const focus = target => { focused = target; document.events.focusin({target}); };
+  const watch = node => { node.onfocus = focus; node.children.forEach(watch); };
+  // Press a key on the focused element, as the form or else the page sees it.
+  const press = (key, {target = focused, ...modifiers} = {}) => {
+    watch(form);
+    const event = {key, target, ...modifiers, defaultPrevented: false,
+      preventDefault() { this.defaultPrevented = true; }};
+    if (target && form.contains(target)) form.events.keydown(event);
+    document.events.keydown(event);
+    return event;
+  };
+  return {press, focused: () => focused,input, status, results, calls: () => calls,
     isOpen: () => form.dataset.searchOpen === "true",
     focus: target => document.events.focusin({target}),
     pointerDown: target => document.events.pointerdown({target}),
     click: () => document.events.click(),
     blur: () => form.events.focusout?.({relatedTarget: null}),
-    key: key => form.events.keydown({key}),
+    key: key => form.events.keydown({key, target: input, preventDefault() {}}),
     submit: async query => { input.value = query; let prevented = false; form.events.submit({preventDefault: () => { prevented = true; }}); assert.ok(prevented); await flush(); },
     type: query => { input.value = query; input.events.input(); },
     debounce: async () => { for (const [id, timer] of [...timers]) if (timer.delay === 150) { timers.delete(id); timer.callback(); } await flush(); },
@@ -216,4 +233,62 @@ test("whole words outrank letters inside a word, and snippets show the match", a
   assert.ok(summary.startsWith("…") && summary.includes("struct fields"), "a whole word places the excerpt: " + summary);
   await app.submit("(.*");
   assert.equal(app.status.textContent, "No results found.");
+});
+
+test("slash focuses search unless the reader is typing", () => {
+  const app = setup(async () => response([]));
+  for (const extra of [{ctrlKey: true}, {metaKey: true}, {target: app.input}, {target: {tagName: "TEXTAREA"}}, {target: {isContentEditable: true}}]) {
+    assert.equal(app.press("/", {target: null, ...extra}).defaultPrevented, false, JSON.stringify(extra));
+  }
+  assert.equal(app.focused(), null);
+  assert.ok(app.press("/", {target: {tagName: "BODY"}}).defaultPrevented);
+  assert.ok(app.input.selected && app.isOpen());
+});
+
+test("arrows walk the results and Enter follows the first", async () => {
+  const app = setup(async () => response([
+    page("/one/", "Term one"), page("/two/", "Term two"),
+    {...page("/record/", "Term record"), section: "Decisions", secondary: true},
+  ]));
+  app.input.focus();
+  await app.submit("term");
+  const [one, two, more] = app.results.children;
+  const [summary, list] = more.children[0].children;
+  app.press("ArrowDown", {target: app.input});
+  assert.equal(app.focused(), one.children[0]);
+  app.press("ArrowDown"); app.press("ArrowDown");
+  assert.equal(app.focused(), summary);
+  app.press("ArrowDown");
+  assert.equal(app.focused(), summary, "a closed group is one stop, and the last");
+  more.children[0].open = true;
+  app.press("ArrowDown");
+  assert.equal(app.focused(), list.children[0].children[0]);
+  app.press("ArrowUp"); app.press("ArrowUp");
+  assert.equal(app.focused(), two.children[0]);
+  app.press("x");
+  assert.equal(app.focused(), app.input, "typing returns to the query");
+  app.press("ArrowDown"); app.press("ArrowUp");
+  assert.equal(app.focused(), app.input);
+  assert.ok(app.press("Enter").defaultPrevented);
+  assert.ok(one.children[0].clicked);
+  app.input.value = "term two";
+  assert.equal(app.press("Enter").defaultPrevented, false, "stale results leave Enter to search");
+});
+
+test("Escape cancels from the query or a result, and slash resumes", async () => {
+  const app = setup(async () => response([page("/one/", "Term")]));
+  app.input.focus();
+  await app.submit("term");
+  app.press("ArrowDown", {target: app.input});
+  const link = app.focused();
+  assert.ok(app.press("Escape").defaultPrevented);
+  assert.ok(link.blurred);
+  assert.equal(app.isOpen(), false);
+  app.input.focus();
+  app.press("Escape");
+  assert.ok(app.input.blurred);
+  assert.equal(app.isOpen(), false);
+  app.press("/", {target: {tagName: "BODY"}});
+  assert.ok(app.isOpen());
+  assert.equal(app.results.children.length, 1, "the last results are still there");
 });

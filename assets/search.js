@@ -109,15 +109,61 @@
     });
     document.addEventListener("click", () => { pointerInside = false; });
     document.addEventListener("pointercancel", () => { pointerInside = false; });
+    // What the arrow keys step through, top to bottom, skipping a closed group.
+    function choices() {
+      return Array.from(results.children).flatMap(item => {
+        if (item.className !== "search-more") return [item.children[0]];
+        const details = item.children[0];
+        const [summary, list] = details.children;
+        return details.open ? [summary, ...Array.from(list.children, row => row.children[0])] : [summary];
+      });
+    }
+    let shown = "";
+    // Results take real focus, so Enter, new-tab shortcuts, and screen readers
+    // work on them as on any link.
     form.addEventListener("keydown", event => {
       pointerInside = false;
-      if (event.key === "Escape") open(false);
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey && event.key.startsWith("Arrow")) return;
+      if (event.key === "Escape") {
+        event.preventDefault(); // A search input would clear itself and reopen.
+        event.target.blur(); // The query stays, so "/" picks up where this left off.
+        open(false);
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const list = choices();
+        if (!list.length) return;
+        event.preventDefault();
+        open(true);
+        const at = list.indexOf(event.target);
+        const next = event.key === "ArrowDown" ? Math.min(at + 1, list.length - 1) : at - 1;
+        if (next < 0) input.focus();
+        else list[next].focus();
+      } else if (event.key === "Enter" && event.target === input && !event.isComposing) {
+        // With the results for this text on screen, Enter follows the first.
+        const first = choices().find(choice => choice.href);
+        if (!first || shown !== input.value) return;
+        event.preventDefault();
+        first.click();
+      } else if (event.target !== input && event.key.length === 1 && event.key !== " ") {
+        input.focus(); // Typing from a result goes on into the query.
+      }
+    });
+    document.addEventListener("keydown", event => {
+      const target = event.target;
+      if (event.key !== "/" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+          target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)) return;
+      event.preventDefault();
+      pointerInside = false;
+      input.focus();
+      input.select();
+      open(true);
     });
     let revision = 0;
     let timer;
     async function run() {
       const current = ++revision;
-      const query = input.value.trim().slice(0, 200).toLowerCase();
+      const value = input.value;
+      const query = value.trim().slice(0, 200).toLowerCase();
+      shown = "";
       results.replaceChildren();
       if (!query) { status.textContent = "Enter a search term."; return; }
       const terms = query.split(/\s+/).slice(0, 8);
@@ -141,6 +187,7 @@
         if (secondary.length) results.append(secondaryGroup(secondary, terms, main.length === 0));
         const capped = main.length > CAP || secondary.length > CAP;
         const below = main.length && secondary.length ? `, ${secondary.length} of them in ${placeName(secondary)}` : "";
+        shown = value;
         status.textContent = matches.length ? `${matches.length} result${matches.length === 1 ? "" : "s"}${below}${capped ? `; showing up to ${CAP} in each group` : ""}.` : "No results found.";
       } catch (error) {
         if (current === revision) status.textContent = "Search unavailable. Please try again.";
