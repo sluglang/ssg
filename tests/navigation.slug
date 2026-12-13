@@ -7,7 +7,7 @@ val navigation = import("ssg.navigation")
 val render = import("ssg.render")
 val json = import("slug.fmt.json")
 val strings = import("slug.string")
-val {each, map, find, range} = import("slug.std")
+val {each, map, find, filter, range} = import("slug.std")
 val support = import("support")
 
 val fixture = fn():str {
@@ -233,4 +233,42 @@ export val rebuildingUpdatesHierarchyAndSequences = fn() {
     test.assertEqual(support.find(html, 'Guide &amp; Learn'), nil)
     test.assertEqual(support.find(html, 'href="/deep/"'), nil)
     test.assertEqual(fs.stat(root + "/dist/manual"), nil)
+}
+
+@test
+export val sectionSortControlsNavigationListingsAndSequence = fn() {
+    val root = support.temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/content/news/index.md", "+++\norder=0\n+++\n# News")
+    io.write(root + "/content/news/2024.md", "# Zebra")
+    io.write(root + "/content/news/2025.md", "# Alpha")
+    io.write(root + "/content/news/2019.md", "+++\norder=10\n+++\n# Ordered")
+    io.write(root + "/content/news/2026.md", "+++\nhidden=true\n+++\n# Hidden")
+    io.write(root + "/content/news/sub/a.md", "# Zebra")
+    io.write(root + "/content/news/sub/z.md", "# Alpha")
+    val cases = [
+        {mode: "title-asc", first: "2025.md", second: "2024.md"},
+        {mode: "title-desc", first: "2024.md", second: "2025.md"},
+        {mode: "source-asc", first: "2024.md", second: "2025.md"},
+        {mode: "source-desc", first: "2025.md", second: "2024.md"},
+    ]
+    each(cases, fn(item:{mode:str, first:str, second:str}) {
+        io.write(root + "/content/news/section.toml", "sort='${item.mode}'\n")
+        val model = site.discover(site.load(root))
+        val tree = navigation.build(model.pages, model.sections)
+        val first = "news/" + item.first
+        val second = "news/" + item.second
+        val context = navigation.context(tree, page(model, first))
+        test.assertEqual(map(context.section.pages, fn(item:navigation.Summary):str { item.source }),
+            ["news/index.md", "news/2019.md", first, second])
+        test.assertEqual(sourceOf(context.previous), "news/2019.md")
+        test.assertEqual(sourceOf(context.next), second)
+        val section = node(tree.entries, "news")
+        val direct = filter(section.children, fn(item:navigation.Node):bool { item.kind == "page" })
+        test.assertEqual(map(direct, fn(item:navigation.Node):str { item.path }), ["news/2019.md", first, second])
+        val pages = map(tree.sectionPages["news/sub"] ?? [], fn(item:navigation.Summary):str { item.source })
+        test.assertEqual(pages, ["news/sub/z.md", "news/sub/a.md"])
+    })
+    io.write(root + "/content/news/section.toml", "sort='random'\n")
+    test.assertThrows(fn() { site.discover(site.load(root)) }, "ssg.section")
 }

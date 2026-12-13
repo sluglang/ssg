@@ -1,3 +1,4 @@
+val diagnostics = import("ssg.diagnostics")
 val markup = import("ssg.markup")
 val fs = import("slug.io.fs")
 val strings = import("slug.string")
@@ -34,12 +35,13 @@ export type SiteModel = {
     sections:list<sections.Section>, warnings:list<str>, files:list<str>, origins:map<str, str>,
 }
 
-export val discover = fn(config:configuration.SiteConfig):SiteModel {
+val discoverWith = fn(config:configuration.SiteConfig, report:diagnostics.Reporter):{model:SiteModel, invalid:map<str, bool>} {
     var pages:list<content.Page> = []
     var documentCount = 0
+    var invalid:map<str, bool> = {}
     val tree = sources.scan(config)
     val files = tree.files
-    val sectionList = sections.discover(config, files, tree.directories, tree.origins)
+    val sectionList = sections.discover(config, files, tree.directories, tree.origins, report)
     var warnings = config.warnings
     each(sectionList, fn(section:sections.Section) { warnings = warnings + section.warnings })
     each(files, fn(source:str) {
@@ -49,23 +51,30 @@ export val discover = fn(config:configuration.SiteConfig):SiteModel {
                 value:str => value
                 nil => throw Error {type: "ssg.content", msg: "missing physical source for $source"}
             }
-            if (config.readmeIndex && paths.basename(source) == "README.md") {
-                val index = source[0:len(source) - len("README.md")] + "index.md"
-                val other = tree.origins[index]
-                if (other != nil) {
-                    throw Error {type: "ssg.content", code: "SSG-CONTENT-003",
-                        msg: "$origin: README.md and index.md both define the same section ($other)",
-                        data: {source: origin, related_source: other}}
+            val page = diagnostics.capture(report, fn():content.Page {
+                if (config.readmeIndex && paths.basename(source) == "README.md") {
+                    val index = source[0:len(source) - len("README.md")] + "index.md"
+                    val other = tree.origins[index]
+                    if (other != nil) {
+                        throw Error {type: "ssg.content", code: "SSG-CONTENT-003",
+                            msg: "$origin: README.md and index.md both define the same section ($other)",
+                            data: {source: origin, related_source: other}}
+                    }
                 }
-            }
-            val document = frontmatter.parse(source, strings.fromBytes(io.read(origin, markup.maxBytes)), origin)
-            // Parse and validate metadata even for excluded drafts.
-            val page = content.resolve(document, config, sections.defaults(sectionList, source, config), tree.sourceLinks[source])
-            if (!page.draft || config.drafts) { pages = pages :+ page }
+                val document = frontmatter.parse(source, strings.fromBytes(io.read(origin, markup.maxBytes)), origin)
+                // Parse and validate metadata even for excluded drafts.
+                content.resolve(document, config, sections.defaults(sectionList, source, config), tree.sourceLinks[source])
+            })
+            if (page == nil) { invalid = invalid + {[source]: true} }
+            else if (!page.draft || config.drafts) { pages = pages :+ page }
         }
     })
     if (documentCount == 0) { paths.fail("no .md documents found in ${config.content}") }
-    {config: config, pages: pages, sections: sectionList, warnings: warnings, files: files, origins: tree.origins}
+    {model: {config: config, pages: pages, sections: sectionList, warnings: warnings, files: files, origins: tree.origins}, invalid: invalid}
+}
+
+export val discover = fn(config:configuration.SiteConfig):SiteModel {
+    discoverWith(config, diagnostics.raise).model
 }
 
 // Keep the public output-plan validator; registry validation also reserves aliases.
@@ -90,7 +99,7 @@ val owned = fn(directory:str):nil {
     }
 }
 
-export val plan = fn(model:SiteModel):Plan {
+val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:map<str, bool>):Plan {
     val config = model.config
     val basePath:str = config.site.base_path
     var assets:list<registry.Asset> = []
@@ -114,24 +123,34 @@ export val plan = fn(model:SiteModel):Plan {
     // Validate known page/global destinations before parsing; local assets join below.
     registry.build(model.pages, assets, generated)
     owned(config.output)
-    val themeData:data.Values = if (themeRoot != "") { data.load(themeRoot + "/data") } else { {} }
-    val dataValues:data.Values = themeData + data.load(config.data)
+    val themeData:data.Values = if (themeRoot == "") { {} } else {
+        diagnostics.capture(report, fn() { data.load(themeRoot + "/data") }) ?? {}
+    }
+    val projectData = diagnostics.capture(report, fn() { data.load(config.data) }) ?? {}
+    val dataValues = themeData + projectData
     var selections:list<templates.Selection> = []
     each(model.pages, fn(page:content.Page) {
         selections = selections :+ {name: page.template, source: page.templateSource}
     })
-    val catalog = templates.prepare(config.templates, selections, if (themeRoot != "") { themeRoot + "/templates" } else { "" })
+    val catalog = diagnostics.capture(report, fn() {
+        templates.prepare(config.templates, selections, if (themeRoot != "") { themeRoot + "/templates" } else { "" })
+    })
     val navigationTree = navigation.build(model.pages, model.sections)
     var parsed:map<str, markdown.Document> = {}
     var outlines:map<str, headings.Prepared> = {}
     var anchors:headings.Catalog = {}
     each(model.pages, fn(page:content.Page) {
-        val outline = markup.atSource(page.origin, fn() { headings.prepare(markup.parse(page.markdown), config.headingIds) })
+        val outline = diagnostics.capture(report, fn() {
+            markup.atSource(page.origin, fn() { headings.prepare(markup.parse(page.markdown), config.headingIds) })
+        })
+        if (outline == nil) { return nil }
         val document = outline.document
         outlines = outlines + {[page.source]: outline}
         anchors = anchors + {[page.url]: outline.ids}
         parsed = parsed + {[page.source]: document}
-        val localAssets = markup.atSource(page.origin, fn() { links.assets(document, page, config.content, model.files, model.origins) })
+        val localAssets = diagnostics.capture(report, fn() {
+            markup.atSource(page.origin, fn() { links.assets(document, page, config.content, model.files, model.origins, report) })
+        }) ?? []
         each(localAssets, fn(asset:registry.Asset) {
             // A configured global root can share an identical source/destination.
             var duplicate = false
@@ -147,18 +166,20 @@ export val plan = fn(model:SiteModel):Plan {
     each(routeRegistry.entries, fn(entry:registry.Entry) {
         if (entry.route != "" && entry.kind != "alias") { publicPaths = publicPaths :+ entry.route }
     })
-    val menuSet = menus.resolve(config.menus, routeRegistry.bySource, publicPaths, config.source, basePath)
+    val menuSet:menus.Resolved = if (len(keys(invalidSources)) != 0) { {} } else {
+        diagnostics.capture(report, fn() { menus.resolve(config.menus, routeRegistry.bySource, publicPaths, config.source, basePath) }) ?? {}
+    }
     if (config.headingIds) {
         each(strings.sort(keys(menuSet)), fn(name:str) {
             var index = 1
             each(menuSet[name] ?? [], fn(entry:menus.Entry) {
                 if (!entry.external && !headings.valid(entry.url, "", anchors)) {
                     val property = "menus.$name[$index].url"
-                    throw Error {
+                    report(Error {
                         type: "ssg.menu", code: "SSG-MENU-003",
                         msg: "${config.source}: $property: missing or invalid heading fragment (${entry.url})",
                         data: {source: config.source, property: property, url: entry.url},
-                    }
+                    })
                 }
                 index = index + 1
             })
@@ -167,38 +188,73 @@ export val plan = fn(model:SiteModel):Plan {
     var analyses:map<str, inspection.Inspection> = {}
     var documents:map<str, markdown.Document> = {}
     each(model.pages, fn(page:content.Page) {
-        val rewritten = markup.atSource(page.origin, fn() {
-            val document = parsed[page.source] ?? markup.parse(page.markdown)
-            val result = links.rewrite(document, page, routeRegistry, basePath)
-            if (config.headingIds) { headings.validate(result, page, anchors) }
-            result
+        val document = parsed[page.source]
+        if (document == nil) { return nil }
+        val rewritten = diagnostics.capture(report, fn() {
+            markup.atSource(page.origin, fn() {
+                val result = links.rewrite(document, page, routeRegistry, basePath, report, invalidSources)
+                if (config.headingIds) { headings.validate(result, page, anchors, report) }
+                result
+            })
         })
-        val extracted = markup.atSource(page.origin, fn() { inspection.inspect(rewritten, page) })
+        if (rewritten == nil) { return nil }
+        val extracted = diagnostics.capture(report, fn() {
+            markup.atSource(page.origin, fn() { inspection.inspect(rewritten, page) })
+        })
+        if (extracted == nil) { return nil }
         analyses = analyses + {[page.source]: extracted}
         documents = documents + {[page.source]: rewritten}
+        nil
     })
     var entries:list<Output> = []
-    if (config.search) {
-        entries = entries + [
-            {path: "search.json", content: indexes.search(model.pages, analyses, config.source), source: "<search index>"},
-            {path: "assets/ssg-search.js", content: resources.searchScript, source: "<search client>"},
-        ]
+    if (config.search && len(keys(analyses)) == len(model.pages)) {
+        val index = diagnostics.capture(report, fn() { indexes.search(model.pages, analyses, config.source) })
+        if (index != nil) {
+            entries = entries + [
+                {path: "search.json", content: index, source: "<search index>"},
+                {path: "assets/ssg-search.js", content: resources.searchScript, source: "<search client>"},
+            ]
+        }
     }
-    if (config.sitemap) { entries = entries :+ {path: "sitemap.xml", content: indexes.sitemap(model.pages, config.source), source: "<sitemap>"} }
+    if (config.sitemap) {
+        val sitemap = diagnostics.capture(report, fn() { indexes.sitemap(model.pages, config.source) })
+        if (sitemap != nil) { entries = entries :+ {path: "sitemap.xml", content: sitemap, source: "<sitemap>"} }
+    }
 
     each(assets, fn(asset:registry.Asset) {
-        val bytes = io.read(asset.source, 8388608)
-        entries = entries :+ {path: asset.output, content: bytes, source: asset.source}
+        val bytes = diagnostics.capture(report, fn() { io.read(asset.source, 8388608) })
+        if (bytes != nil) { entries = entries :+ {path: asset.output, content: bytes, source: asset.source} }
     })
-    each(model.pages, fn(page:content.Page) {
-        entries = entries :+ {path: page.output, content: render.page(page, config.site, navigationTree, catalog, menuSet, dataValues, documents[page.source], outlines[page.source], analyses[page.source], config.highlight, config.search, config.collapseNavigation), source: page.origin}
-    })
+    if (catalog != nil) {
+        each(model.pages, fn(page:content.Page) {
+            val document = documents[page.source]
+            if (document == nil) { return nil }
+            val html = diagnostics.capture(report, fn() {
+                render.page(page, config.site, navigationTree, catalog, menuSet, dataValues, document, outlines[page.source], analyses[page.source], config.highlight, config.search, config.collapseNavigation)
+            })
+            if (html != nil) { entries = entries :+ {path: page.output, content: html, source: page.origin} }
+            nil
+        })
+    }
     entries = entries + [
         {path: "assets/ssg.css", content: render.stylesheet, source: "<built-in stylesheet>"},
         {path: marker, content: signature, source: "<output ownership marker>"},
     ]
     validate(entries)
     {config: config, entries: entries, pages: len(model.pages), registry: routeRegistry, menus: menuSet, data: dataValues, headings: anchors, analysis: analyses}
+}
+
+export val plan = fn(model:SiteModel):Plan { planWith(model, diagnostics.raise, {}) }
+
+export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:list<str>} {
+    val collector = diagnostics.collector()
+    val prepared = diagnostics.capture(collector.report, fn() {
+        val discovered = discoverWith(config, collector.report)
+        {plan: planWith(discovered.model, collector.report, discovered.invalid), warnings: discovered.model.warnings}
+    })
+    collector.finish()
+    if (prepared == nil) { throw "site preparation produced no plan" }
+    prepared
 }
 
 export val write = fn(outputPlan:{config:{output:str}, entries:list<Output>}):nil {

@@ -2265,3 +2265,24 @@ With the existing release runner and cached clutches, `python3 scripts/verify-we
 outside the sandbox. The rebuilt clutch checked the same 282-page trial with
 `--source-url`; its checksum verified. The Slug checkout and hosted site were
 left untouched.
+
+## Aggregate diagnostics and section sorting
+
+Slug 0.8.0 did not infer an unannotated error callback parameter through
+the reporter type alias, and a nil check in a `defer onerror` handler did
+not narrow an optional list for `each`. Explicit `any|nil` annotations
+and a `match` on `list<str>` resolved the compiler errors. Section sort
+defaults use an explicit literal union where the compiler would infer `str`.
+The installed runner exposes `println` for application output. The CLI emits
+compact expected diagnostics and returns 1. Unexpected failures still use the
+runner's own diagnostic output.
+
+The complete gate (`python3 scripts/verify-website.py`) passed 200 Slug tests,
+16 browser tests, and the combined CLI regression for malformed metadata,
+broken links, missing images, and heading fragments. `python3 tests/check-preview.py`
+and `python3 tests/check-watch.py` passed, with native watch outside the sandbox.
+`sh scripts/prepare-release.sh` rebuilt the clutch offline. The packed CLI built
+282 pages from the corrected scratch copy of the Slug docs and sorted 244 dated
+decisions in descending source order. Injecting broken links in separate
+chapters produced two compact diagnostics and preserved all 291 output files
+byte-for-byte. The release checksum verified with `shasum -a 256 -c SHA256SUMS`.

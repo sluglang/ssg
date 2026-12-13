@@ -1,3 +1,4 @@
+val diagnostics = import("ssg.diagnostics")
 val markup = import("ssg.markup")
 val markdown = import("slug.text.markdown")
 val strings = import("slug.string")
@@ -96,7 +97,7 @@ val repositoryLink = fn(target:Target, page:content.Page):str|nil {
     walk(strings.split(target.path, "/"))
 }
 
-val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destinations:registry.Registry, image:bool, basePath:str):str {
+val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destinations:registry.Registry, image:bool, basePath:str, invalidSources:map<str, bool>):str {
     val target = classify(url)
     if (target.kind == "same-page" || target.kind == "external" || target.kind == "uri") { return url }
     safePath(target.path, page, url, span)
@@ -110,6 +111,7 @@ val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destination
     val source = relativeSource(target.path, page)
     if (source != nil) {
         if (target.kind == "document" && !image) {
+            if (invalidSources[source] == true) { return url }
             val route = destinations.bySource[source]
             if (route != nil) { return urls.deploy(route.route, basePath) + target.suffix }
         } else if (target.kind == "asset") {
@@ -128,11 +130,14 @@ val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destination
     fail(page, url, span, "SSG-LINK-003", "local asset is missing, excluded, or reserved: $source")
 }
 
-export val rewrite = fn(document:markdown.Document, page:content.Page, destinations:registry.Registry, basePath:str = ""):markdown.Document {
+export val rewrite = fn(document:markdown.Document, page:content.Page, destinations:registry.Registry, basePath:str = "", report:diagnostics.Reporter = diagnostics.raise, invalidSources:map<str, bool> = {}):markdown.Document {
+    val rewriteUrl = fn(url:str, span:markdown.Span|nil, image:bool):str {
+        diagnostics.capture(report, fn() { resolve(url, span, page, destinations, image, basePath, invalidSources) }) ?? url
+    }
     markup.transform(document, fn(node:markdown.Node):markdown.Node {
         match node {
-            link:markdown.Node.Link => link + {url: resolve(link.url, link.span, page, destinations, false, basePath)}
-            image:markdown.Node.Image => image + {url: resolve(image.url, image.span, page, destinations, true, basePath)}
+            link:markdown.Node.Link => link + {url: rewriteUrl(link.url, link.span, false)}
+            image:markdown.Node.Image => image + {url: rewriteUrl(image.url, image.span, true)}
             _ => node
         }
     })
@@ -141,7 +146,7 @@ export val rewrite = fn(document:markdown.Document, page:content.Page, destinati
 
 // Inventory only explicitly referenced, eligible discovered files. No source outside
 // this snapshot can become a published asset, including hidden/excluded inputs.
-export val assets = fn(document:markdown.Document, page:content.Page, root:str, files:list<str>, origins:map<str, str> = {}):list<registry.Asset> {
+export val assets = fn(document:markdown.Document, page:content.Page, root:str, files:list<str>, origins:map<str, str> = {}, report:diagnostics.Reporter = diagnostics.raise):list<registry.Asset> {
     var found:map<str, registry.Asset> = {}
     val collect = fn(url:str, span:markdown.Span|nil, image:bool):nil {
         val target = classify(url)
@@ -167,8 +172,8 @@ export val assets = fn(document:markdown.Document, page:content.Page, root:str, 
     }
     markup.transform(document, fn(node:markdown.Node):markdown.Node {
         match node {
-            link:markdown.Node.Link => collect(link.url, link.span, false)
-            image:markdown.Node.Image => collect(image.url, image.span, true)
+            link:markdown.Node.Link => diagnostics.capture(report, fn() { collect(link.url, link.span, false) })
+            image:markdown.Node.Image => diagnostics.capture(report, fn() { collect(image.url, image.span, true) })
             _ => nil
         }
         node

@@ -37,11 +37,17 @@ def snapshot(directory):
     return result
 
 
-def require_failure(command, expected, environment):
+def require_failure(command, expected, environment, *, compact=False):
     result = subprocess.run(list(map(str, command)), cwd=REPO, env=environment, text=True, capture_output=True)
-    if result.returncode == 0 or expected not in result.stdout + result.stderr:
-        raise VerificationError(f"Expected failure containing {expected!r}:\n{result.stdout}\n{result.stderr}")
-    print(f"Verified failure propagation: {expected}", flush=True)
+    output = result.stdout + result.stderr
+    if isinstance(expected, str):
+        expected = [expected]
+    if result.returncode != 1 or any(message not in output for message in expected):
+        raise VerificationError(f"Expected failure containing {expected!r}:\n{output}")
+    if compact and ("uncaught throw" in output or "caused by:" in output):
+        raise VerificationError(f"Expected compact site diagnostics:\n{output}")
+    print("Verified failure propagation: " + ", ".join(expected), flush=True)
+    return output
 
 
 def resolve_runner(installation, layout):
@@ -119,8 +125,19 @@ def main(runtime_layout="release"):
 
         invalid_source = scratch / "invalid-source"
         invalid_source.mkdir()
-        (invalid_source / "index.md").write_text("# Invalid\n\n[Missing](missing.md)\n")
-        require_failure(cli + ["check", "--project", invalid_source], "SSG-LINK-002", environment)
+        (invalid_source / "index.md").write_text(
+            "# Invalid\n\n[Missing](missing.md) [Also missing](another.md) [Broken](#unknown)\n"
+            "\n[Bad page](bad-page.md) ![Missing image](image.png)\n"
+        )
+        (invalid_source / "bad-page.md").write_text("+++\ntitle = false\n+++\n# Invalid title\n")
+        (invalid_source / "section.toml").write_text('sort = "random"\n')
+        (invalid_source / "nested").mkdir()
+        (invalid_source / "nested/guide.md").write_text("# Guide\n\n[Missing](never.md)\n")
+        errors = ["SSG-CONTENT-001", "SSG-SECTION-001", "SSG-LINK-002", "SSG-LINK-003",
+                  "SSG-LINK-005", "missing.md", "another.md", "never.md"]
+        combined = require_failure(cli + ["check", "--project", invalid_source], errors, environment, compact=True)
+        if "missing or excluded: bad-page.md" in combined or combined.count("[SSG-LINK-003]") != 1:
+            raise VerificationError(f"Found cascading or duplicated source diagnostics:\n{combined}")
         if (invalid_source / "dist").exists():
             raise VerificationError("Invalid-source check wrote output")
 

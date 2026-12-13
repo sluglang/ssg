@@ -1,8 +1,15 @@
+val diagnostics = import("ssg.diagnostics")
 val site = import("ssg.site")
 val cli = import("ssg.cli")
 val {each} = import("slug.std")
 
 val main = fn(args:list<str>):num {
+    defer onerror(error) {
+        match diagnostics.messages(error) {
+            lines:list<str> => { each(lines, fn(line:str) { println(line) }); return 1 }
+            _ => throw error
+        }
+    }
     val options = cli.parse(args)
     if (options.help) { println(cli.help); return 0 }
     if (options.command == "init") {
@@ -33,7 +40,10 @@ val main = fn(args:list<str>):num {
         watch.serve(options.project, options.overrides, options.port, stop, fn(url:str) {
             println("Preview: $url (watching; Ctrl-C to stop)")
         }, fn(event:watch.Event) {
-            if (event.kind == "error") { println("Rebuild failed; keeping last successful preview: ${event.error}") }
+            if (event.kind == "error") {
+                println("Rebuild failed; keeping last successful preview")
+                each(diagnostics.messages(event.error) ?? ["${event.error}"], fn(line:str) { println(line) })
+            }
             else if (event.kind == "warning") { println("Warning: ${event.message}") }
             else if (event.kind == "rebuilding") { println("Rebuilding...") }
             else {
@@ -45,9 +55,9 @@ val main = fn(args:list<str>):num {
         return 0
     }
     val config = site.load(options.project, options.overrides)
-    val model = site.discover(config)
-    each(model.warnings, fn(warning:str) { println("Warning: $warning") })
-    val outputPlan = site.plan(model)
+    val prepared = site.prepare(config)
+    each(prepared.warnings, fn(warning:str) { println("Warning: $warning") })
+    val outputPlan = prepared.plan
     if (options.command != "check") { site.write(outputPlan) }
     val verb = if (options.command != "check") { "Built" } else { "Checked" }
     println("$verb ${outputPlan.pages} page(s): ${outputPlan.config.output}")

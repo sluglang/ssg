@@ -14,3 +14,60 @@ export val content = fn(source:str, property:str, message:str):never {
         data: {source: source, property: property},
     }
 }
+
+export type Reporter = fn<nil, any|nil>
+
+export val raise = fn(error:any|nil):never { throw error }
+
+export val capture = fn<T>(report:Reporter, work:fn<T>):T|nil {
+    defer onerror(error) {
+        report(error)
+        return nil
+    }
+    work()
+}
+
+val message = fn(error:any|nil):str|nil {
+    match error {
+        {code: code:str, msg: text:str} => if (len(code) > 4 && code[0:4] == "SSG-") { "[$code] $text" } else { nil }
+        {type: "ssg.validation", msg: text:str} => text
+        _ => nil
+    }
+}
+
+export val messages = fn(error:any|nil):list<str>|nil {
+    match error {
+        {type: "ssg.diagnostics", data: {messages: lines:list<str>}} => lines
+        _ => {
+            val line = message(error)
+            if (line == nil) { nil } else { [line] }
+        }
+    }
+}
+
+export val collector = fn():{report:Reporter, finish:fn<nil>} {
+    var seen:map<str, bool> = {}
+    var lines:list<str> = []
+    var errors:list<any|nil> = []
+    val report = fn(error:any|nil):nil {
+        val line = message(error)
+        if (line == nil) { throw error }
+        // Asset discovery and link rewriting can flag the same occurrence.
+        val key = match error {
+            {data: {source: source:str, line: row:num, column: column:num, url: url:str}} => "$source\n$row:$column\n$url"
+            _ => line
+        }
+        if (seen[key] != true) {
+            seen = seen + {[key]: true}
+            lines = lines :+ line
+            errors = errors :+ error
+        }
+        nil
+    }
+    val finish = fn():nil {
+        if (len(lines) > 0) {
+            throw Error {type: "ssg.diagnostics", msg: "${len(lines)} site diagnostics", data: {messages: lines, errors: errors}}
+        }
+    }
+    {report: report, finish: finish}
+}

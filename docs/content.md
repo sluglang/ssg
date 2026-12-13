@@ -30,6 +30,12 @@ Markdown files can be up to 1 MiB, including frontmatter. SSG limits each
 Markdown tree to 262,144 nodes and 32 levels of nesting, and rendered Markdown
 to 1 MiB. Limit errors name the source file.
 
+`check`, `build`, and `serve` report independent page and section diagnostics
+together. Each line shows the SSG code and available source location. A file
+that fails to parse cannot be checked for downstream links or rendering, and
+site-wide errors can stop stages that depend on a valid configuration or route
+registry. A failed build leaves any previously published output available.
+
 The first closing delimiter ends the header. The header is parsed with the
 installed TOML parser; it has the same documented subset restrictions as
 [site configuration](configuration.md). Unclosed headers, malformed TOML,

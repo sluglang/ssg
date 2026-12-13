@@ -12,6 +12,7 @@ A section.toml may also live directly at the content root:
 title = "Language guide"
 description = "Learn the language"
 order = 20
+sort = "source-desc"
 
 [defaults]
 template = "default"
@@ -24,7 +25,8 @@ name = "Slug contributors"
 |---|---|
 | title | Nonblank string; defaults to the directory name, or site title at the root. |
 | description | String; defaults to empty. Describes the section, not its pages. |
-| order | Optional integer; retained for future hierarchical navigation. |
+| order | Optional integer; lower values appear before higher values and entries without an order. |
+| sort | `title-asc` (default), `title-desc`, `source-asc`, or `source-desc`. |
 | defaults | Table containing inheritable page properties; currently only template. |
 | Other top-level metadata | Preserved in section.metadata, including nested tables. |
 
@@ -32,6 +34,13 @@ Known properties are type-checked. Unknown defaults keys fail in strict mode;
 in non-strict mode they produce warnings and are ignored. Section warnings
 join site configuration warnings in model.warnings and CLI output. Invalid
 TOML keeps its source, parser location, and cause.
+
+`sort` orders the section's direct navigation entries, page list, and
+previous/next sequence. Explicit `order` values take priority. Title ties use
+ascending source path. Source sorting uses logical filenames for pages and
+logical directory paths for child sections. Child sections select their own
+sort order. `source-desc` puts newer entries first when filenames start with
+sortable dates such as `2026-12-13-`.
 
 ## Template precedence
 

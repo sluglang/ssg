@@ -2,7 +2,7 @@ val content = import("ssg.content")
 val sections = import("ssg.sections")
 val paths = import("ssg.paths")
 val strings = import("slug.string")
-val {each, filter, map} = import("slug.std")
+val {each, filter, map, sort} = import("slug.std")
 
 export type Summary = {
     source:str, title:str, description:str, route:str, url:str, canonical_url:str,
@@ -42,53 +42,35 @@ export val summary = fn(page:content.Page):Summary {
     }
 }
 
-val before = fn(left:content.Page, right:content.Page):bool {
+type SortKey = {order:num|nil, title:str, source:str}
+
+val before = fn(left:SortKey, right:SortKey, mode:sections.Sort):bool {
     val a = left.order
     val b = right.order
     if (a != nil && b != nil && a != b) { return a < b }
     if (a != nil && b == nil) { return true }
     if (a == nil && b != nil) { return false }
-    if (left.title != right.title) { return left.title < right.title }
+    if (mode == "source-asc") { return left.source < right.source }
+    if (mode == "source-desc") { return left.source > right.source }
+    if (left.title != right.title) {
+        if (mode == "title-desc") { return left.title > right.title }
+        return left.title < right.title
+    }
     left.source < right.source
 }
 
-// Retain the flat visible-page API for section listings and existing callers.
+// Retain the flat visible-page API and its default ordering.
 export val visible = fn(pages:list<content.Page>):list<content.Page> {
-    var ordered:list<content.Page> = []
-    each(filter(pages, fn(page:content.Page):bool { !page.hidden }), fn(page:content.Page) {
-        val insert = fn(i:num):list<content.Page> {
-            if (i == len(ordered) || before(page, ordered[i])) {
-                ordered[0:i] + [page] + ordered[i:]
-            } else { recur(i + 1) }
-        }
-        val updated = insert(0)
-        ordered = updated
-    })
-    ordered
+    sort(filter(pages, fn(page:content.Page):bool { !page.hidden }),
+        fn(left:content.Page, right:content.Page):bool { before(left, right, "title-asc") })
 }
 
-val orderNodes = fn(nodes:list<Node>):list<Node> {
-    val earlier = fn(left:Node, right:Node):bool {
-        val a = left.order
-        val b = right.order
-        if (a != nil && b != nil && a != b) { return a < b }
-        if (a != nil && b == nil) { return true }
-        if (a == nil && b != nil) { return false }
-        if (left.title != right.title) { return left.title < right.title }
-        val leftSource = if (left.source == "") { left.path } else { left.source }
-        val rightSource = if (right.source == "") { right.path } else { right.source }
-        leftSource < rightSource
+val orderNodes = fn(nodes:list<Node>, mode:sections.Sort):list<Node> {
+    val key = fn(node:Node):SortKey {
+        val source = if (mode == "source-asc" || mode == "source-desc" || node.source == "") { node.path } else { node.source }
+        {order: node.order, title: node.title, source: source}
     }
-    var ordered:list<Node> = []
-    each(nodes, fn(node:Node) {
-        val insert = fn(i:num):list<Node> {
-            if (i == len(ordered) || earlier(node, ordered[i])) { ordered[0:i] + [node] + ordered[i:] }
-            else { recur(i + 1) }
-        }
-        val updated = insert(0)
-        ordered = updated
-    })
-    ordered
+    sort(nodes, fn(left:Node, right:Node):bool { before(key(left), key(right), mode) })
 }
 
 val pageNode = fn(page:Summary):Node {
@@ -101,7 +83,7 @@ val pageNode = fn(page:Summary):Node {
 
 // Group by source hierarchy, independently of any explicit route overrides.
 export val build = fn(pages:list<content.Page>, sectionList:list<sections.Section>):Tree {
-    val visiblePages = visible(pages)
+    val visiblePages = filter(pages, fn(page:content.Page):bool { !page.hidden })
     val summaries = map(visiblePages, summary)
     var landings:map<str, Summary> = {}
     each(visiblePages, fn(page:content.Page) {
@@ -113,7 +95,11 @@ export val build = fn(pages:list<content.Page>, sectionList:list<sections.Sectio
         groups = groups + {[page.section]: group :+ page}
     })
     var info:map<str, SectionInfo> = {}
+    var sorting:map<str, sections.Sort> = {}
     each(sectionList, fn(section:sections.Section) {
+        sorting = sorting + {[section.path]: section.sort}
+        val ordered = sort(groups[section.path] ?? [], fn(left:Summary, right:Summary):bool { before(left, right, section.sort) })
+        groups = groups + {[section.path]: ordered}
         val landing = landings[section.path]
         val title = if (section.titleExplicit || landing == nil) { section.title } else { landing.title }
         info = info + {[section.path]: {
@@ -153,7 +139,7 @@ export val build = fn(pages:list<content.Page>, sectionList:list<sections.Sectio
                 }
             }
         })
-        val ordered = orderNodes(nodes)
+        val ordered = orderNodes(nodes, sorting[folder] ?? ("title-asc" as sections.Sort))
         bySection = bySection + {[folder]: ordered}
         ordered
     }

@@ -16,6 +16,8 @@ Set `SSG_ARCHIVE` to the downloaded clutch as shown in [Getting started](../gett
 
 `check` loads and plans the complete project without publishing output. `build` performs the same validation, stages files, and replaces an owned output directory. `--help` prints usage.
 
+Validation reports independent content problems together, including multiple broken links on a page. SSG prints the diagnostic code and available source location on each line and exits with status 1. Configuration and registry errors can stop checks that depend on them.
+
 `init --project <new-directory>` creates a starter site. Use `--theme` with a local theme directory or bundle to initialize with that theme. `theme check`, `theme pack`, and `theme unpack` validate, package, and extract themes.
 
 `serve` builds and publishes, then previews generated snapshots on `127.0.0.1`. Open the printed URL, which includes any configured deployment prefix. Ctrl-C stops the server. Without `--watch`, stop and restart after edits; a separate build does not update the active snapshot. Preview requires the installed HTTP/TCP clutches and matching native TCP library.

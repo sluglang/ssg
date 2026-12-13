@@ -1,3 +1,4 @@
+val diagnostics = import("ssg.diagnostics")
 val fs = import("slug.io.fs")
 val strings = import("slug.string")
 val toml = import("slug.fmt.toml")
@@ -9,8 +10,9 @@ val {each, contains, any} = import("slug.std")
 
 export type Section = {
     path:str, parent:str, source:str, configured:bool, title:str, titleExplicit:bool, description:str,
-    order:num|nil, defaults:map<str, any|nil>, metadata:map<str, any|nil>, warnings:list<str>,
+    order:num|nil, sort:Sort, defaults:map<str, any|nil>, metadata:map<str, any|nil>, warnings:list<str>,
 }
+export type Sort = "title-asc"|"title-desc"|"source-asc"|"source-desc"
 export type Defaults = {template:str, source:str}
 
 val fail = fn(source:str, property:str, message:str):never {
@@ -47,7 +49,7 @@ export val directory = fn(source:str):str {
 }
 
 // Include ancestors, empty directories, and configured sections without landing pages.
-export val discover = fn(config:configuration.SiteConfig, files:list<str>, folders:list<str> = [], origins:map<str, str> = {}):list<Section> {
+export val discover = fn(config:configuration.SiteConfig, files:list<str>, folders:list<str> = [], origins:map<str, str> = {}, report:diagnostics.Reporter = diagnostics.raise):list<Section> {
     var directories:map<str, bool> = {"": true}
     val addAncestors = fn(folder:str):nil {
         var prefix = ""
@@ -69,47 +71,63 @@ export val discover = fn(config:configuration.SiteConfig, files:list<str>, folde
     each(strings.sort(keys(directories)), fn(folder:str) {
         val relative = if (folder == "") { "section.toml" } else { folder + "/section.toml" }
         val source = origins[relative] ?? fs.join([config.content, folder, "section.toml"])
-        val info = fs.stat(source)
-        if (info != nil && info.kind != "file") { fail(source, "section.toml", "expected a regular TOML file") }
-        val configured = contains(files, relative)
-        val raw = if (configured) { read(source) } else { {} }
-        val title = text(raw, "title", if (folder == "") { config.title } else { paths.basename(folder) }, source)
-        if (strings.trim(title) == "") { fail(source, "title", "must not be empty") }
-        val description = text(raw, "description", "", source)
-        val order = match raw.order {
-            nil => nil
-            value:num => {
-                if (int(value) != value) { fail(source, "order", "expected an integer") }
-                value
+        val section = diagnostics.capture(report, fn():Section {
+            val info = fs.stat(source)
+            if (info != nil && info.kind != "file") { fail(source, "section.toml", "expected a regular TOML file") }
+            val configured = contains(files, relative)
+            val raw = if (configured) { read(source) } else { {} }
+            val title = text(raw, "title", if (folder == "") { config.title } else { paths.basename(folder) }, source)
+            if (strings.trim(title) == "") { fail(source, "title", "must not be empty") }
+            val description = text(raw, "description", "", source)
+            val order = match raw.order {
+                nil => nil
+                value:num => {
+                    if (int(value) != value) { fail(source, "order", "expected an integer") }
+                    value
+                }
+                _ => fail(source, "order", "expected an integer")
             }
-            _ => fail(source, "order", "expected an integer")
-        }
-        val defaults = match raw.defaults {
-            nil => {}
-            value:map => value as map<str, any|nil>
-            _ => fail(source, "defaults", "expected a table")
-        }
-        var resolvedDefaults:map<str, any|nil> = {}
-        var warnings:list<str> = []
-        each(strings.sort(keys(defaults)), fn(key:str) {
-            if (key == "template") {
-                val template = templates.name(text(defaults, key, "default", source), source, "defaults.template")
-                resolvedDefaults = {template: template}
-            } else {
-                if (config.strict) { fail(source, "defaults." + key, "unknown inheritable property") }
-                warnings = warnings :+ "$source: ignoring unknown inheritable property defaults.$key"
+            val sort = match raw.sort {
+                nil => "title-asc" as Sort
+                value:Sort => value
+                _ => fail(source, "sort", "expected title-asc, title-desc, source-asc, or source-desc")
+            }
+            val defaults = match raw.defaults {
+                nil => {}
+                value:map => value as map<str, any|nil>
+                _ => fail(source, "defaults", "expected a table")
+            }
+            var resolvedDefaults:map<str, any|nil> = {}
+            var warnings:list<str> = []
+            each(strings.sort(keys(defaults)), fn(key:str) {
+                if (key == "template") {
+                    val template = templates.name(text(defaults, key, "default", source), source, "defaults.template")
+                    resolvedDefaults = {template: template}
+                } else {
+                    if (config.strict) { fail(source, "defaults." + key, "unknown inheritable property") }
+                    warnings = warnings :+ "$source: ignoring unknown inheritable property defaults.$key"
+                }
+            })
+            var metadata:map<str, any|nil> = {}
+            each(strings.sort(keys(raw)), fn(key:str) {
+                if (!contains(["title", "description", "order", "sort", "defaults"], key)) {
+                    metadata = metadata + {[key]: raw[key]}
+                }
+            })
+            {
+                path: folder, parent: directory(folder), source: source, configured: configured,
+                title: title, titleExplicit: raw.title != nil, description: description, order: order, sort: sort, defaults: resolvedDefaults,
+                metadata: metadata, warnings: warnings,
             }
         })
-        var metadata:map<str, any|nil> = {}
-        each(strings.sort(keys(raw)), fn(key:str) {
-            if (!contains(["title", "description", "order", "defaults"], key)) {
-                metadata = metadata + {[key]: raw[key]}
+        if (section != nil) { result = result :+ section }
+        else {
+            result = result :+ {
+                path: folder, parent: directory(folder), source: source, configured: true,
+                title: if (folder == "") { config.title } else { paths.basename(folder) },
+                titleExplicit: false, description: "", order: nil, sort: "title-asc",
+                defaults: {}, metadata: {}, warnings: [],
             }
-        })
-        result = result :+ {
-            path: folder, parent: directory(folder), source: source, configured: configured,
-            title: title, titleExplicit: raw.title != nil, description: description, order: order, defaults: resolvedDefaults,
-            metadata: metadata, warnings: warnings,
         }
     })
     result

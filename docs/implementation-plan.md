@@ -7,7 +7,7 @@ delivery against it; it does not make the entire brief part of the current
 implementation. Checked items have implementation or recorded verification.
 Unchecked items remain work, including acceptance checks.
 
-Current position: milestones 2–4 are complete. The current local gate passes 199 Slug tests and 16 browser-client tests.
+Current position: milestones 2–4 are complete. The current local gate passes 200 Slug tests and 16 browser-client tests.
 The user resumed GitHub Pages publishing as a POC and selected the complete
 Slug v0.5.0 release. Verification and deployment passed; the POC is live at
 https://sluglang.github.io/ssg/ with HTTPS enforced.
@@ -64,8 +64,8 @@ Slug language website:
 - [x] Support README landing pages, collapsed sidebar navigation, and plain inferred titles.
 - [x] Build the 282-page Slug documentation trial with the known broken upstream anchor corrected in a scratch copy.
 - [x] Repack SSG 0.1.0 and verify the packaged CLI against the trial site.
-- [ ] Aggregate content errors and simplify their CLI display.
-- [ ] Add configurable section sorting.
+- [x] Aggregate independent content errors and simplify their CLI display.
+- [x] Add configurable section sorting and verify the 244 dated decisions in descending source order.
 
 ## How to maintain this plan
 

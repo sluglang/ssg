@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Report independent content errors together with compact source diagnostics
+  in check, build, and preview.
+- Configure title or source-path sort order per section for navigation,
+  page listings, and previous/next links.
+
 - Accept Markdown files up to 1 MiB and report Markdown limits against the
   source file. Infer page titles from plain heading text.
 - Add repository source-link fallback and `--source-url` for unpublished files.

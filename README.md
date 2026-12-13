@@ -43,6 +43,8 @@ site. A local docs/index.md can provide the landing page while root docs/ suppli
 its chapters, with shared navigation, links, search, and sitemap output.
 Repository documentation can use README landing pages, a collapsed sidebar,
 and source links for files outside the published selection.
+Sections can sort their pages by title or source path in either direction.
+Validation reports independent content errors together before publication.
 
 Custom Mustache layouts and contained partials support distinct page presentations.
 Hierarchical navigation includes contextual flags, breadcrumbs, and section-scoped

@@ -1,3 +1,4 @@
+val diagnostics = import("ssg.diagnostics")
 val markup = import("ssg.markup")
 val md = import("slug.text.markdown")
 val strings = import("slug.string")
@@ -121,16 +122,16 @@ export val valid = fn(destination:str, currentUrl:str, catalog:Catalog):bool {
     fragment == "" || contains(ids, fragment)
 }
 
-export val validate = fn(document:md.Document, page:content.Page, catalog:Catalog):nil {
+export val validate = fn(document:md.Document, page:content.Page, catalog:Catalog, report:diagnostics.Reporter = diagnostics.raise):nil {
     val check = fn(url:str, span:md.Span|nil):nil {
         if (!valid(url, page.url, catalog)) {
             val line = page.bodyLine + (if (span == nil) { 0 } else { span.start.line - 1 })
             val column = if (span == nil) { 1 } else { span.start.column }
-            throw Error {
+            report(Error {
                 type: "ssg.link", code: "SSG-LINK-005",
                 msg: "${page.origin}:$line:$column: missing or invalid heading fragment ($url)",
                 data: {source: page.origin, url: url, line: line, column: column, span: span},
-            }
+            })
         }
     }
     markup.transform(document, fn(node:md.Node):md.Node {

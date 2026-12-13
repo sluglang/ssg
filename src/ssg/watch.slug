@@ -1,9 +1,11 @@
+val diagnostics = import("ssg.diagnostics")
 val fs = import("slug.io.fs")
 val site = import("ssg.site")
 val config = import("ssg.config")
 val preview = import("ssg.preview")
 val io = import("ssg.io")
 val paths = import("ssg.paths")
+val strings = import("slug.string")
 val time = import("slug.time")
 val sources = import("ssg.sources")
 val {each} = import("slug.std")
@@ -134,17 +136,17 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:s
     val settings = refresh()
     var attempted:map<str, any|nil> = inputs(settings)
     var publishedInputs:map<str, any|nil> = attempted
-    val initialModel = site.discover(settings)
-    val first = site.plan(initialModel)
+    val initial = site.prepare(settings)
+    val first = initial.plan
     site.write(first)
-    each(initialModel.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
+    each(initial.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
     report({kind: "built" as "built", pages: first.pages, output: settings.output, basePath: settings.site.base_path})
     var lastError = ""
 
     preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:preview.Replace, done:source<str>) {
         val rebuild = fn():nil {
             defer onerror(error) {
-                val message = "$error"
+                val message = strings.join(diagnostics.messages(error) ?? ["$error"], "\n")
                 if (message != lastError) { report({kind: "error" as "error", error: error}) }
                 lastError = message
                 return nil
@@ -160,8 +162,8 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:s
             }
             attempted = before
             report({kind: "rebuilding" as "rebuilding"})
-            val model = site.discover(current)
-            val planned = site.plan(model)
+            val prepared = site.prepare(current)
+            val planned = prepared.plan
             val next = preview.handler(planned.entries, current.site.base_path)
             if (cancelled(done)) { return nil }
             site.write(planned)
@@ -169,7 +171,7 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:s
             replace(next)
             publishedInputs = before
             lastError = ""
-            each(model.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
+            each(prepared.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
             report({kind: "rebuilt" as "rebuilt", pages: planned.pages, output: current.output, basePath: current.site.base_path})
             nil
         }
