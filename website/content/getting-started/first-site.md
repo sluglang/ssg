@@ -6,7 +6,7 @@ order = 10
 
 # Your first site
 
-Run this walkthrough from the SSG checkout with the Slug release and project dependencies from [Getting started](index.md).
+Download the archive and set `SSG_ARCHIVE` as shown in [Getting started](index.md#download-ssg). Run these commands from the same directory and shell. If you already created `my-site` with `init`, update its files with the examples below.
 
 ## Create the content
 
@@ -50,10 +50,8 @@ A canonical site URL is optional. Leave it unset until you know the public locat
 
 ## Validate the project
 
-From the SSG checkout, run:
-
 ```sh
-"$SLUG_HOME/bin/slug" . check --project my-site
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" check --project my-site
 ```
 
 The source link `guide.md#first-steps` resolves to `/guide/#first-steps`. A misspelled document or heading makes the check fail with a source location.
@@ -61,7 +59,7 @@ The source link `guide.md#first-steps` resolves to `/guide/#first-steps`. A miss
 ## Build the output
 
 ```sh
-"$SLUG_HOME/bin/slug" . build --project my-site
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" build --project my-site
 ```
 
 The output includes `index.html`, `guide/index.html`, built-in styling, `search.json`, and the browser search script. Treat `dist/` as generated output: successful rebuilds replace it and remove stale files.
@@ -71,7 +69,7 @@ The output includes `index.html`, `guide/index.html`, built-in styling, `search.
 Build and preview the site with the existing Slug HTTP/TCP installation:
 
 ```sh
-"$SLUG_HOME/bin/slug" . serve --project my-site --port 8000
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" serve --project my-site --port 8000
 ```
 
 Open the printed `http://127.0.0.1:8000/` URL. Search uses a same-origin HTTP request; opening HTML directly through `file://` is not its supported transport. Ctrl-C stops preview. Use `--port 0` to choose a free port automatically.
@@ -79,7 +77,7 @@ Open the printed `http://127.0.0.1:8000/` URL. Search uses a same-origin HTTP re
 On macOS with the installed native filesystem watch library, add `--watch` to rebuild after saves:
 
 ```sh
-"$SLUG_HOME/bin/slug" . serve --project my-site --watch
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" serve --project my-site --watch
 ```
 
 Refresh the browser after a successful rebuild. Build errors keep the last successful preview available; fix the source and save again. Without `--watch`, stop and restart preview after edits.

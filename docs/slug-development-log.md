@@ -2224,3 +2224,19 @@ root and subpath builds. `python3 tests/check-preview.py` passed both mounts.
 `python3 tests/check-watch.py` passed outside the sandbox, where macOS FSEvents
 can deliver events. A separate `site-github.toml` check and build passed
 artifact verification for 33 pages under `/ssg`. Hosted CI remains unverified.
+
+## SSG 0.1.0 packaging
+
+`slug pack .` produces a runnable `ssg-0.1.0.clutch` without a separate clutch
+manifest. The Slug 0.8.0 launcher opens the archive by local path, so the
+user instructions download it before invoking Slug. No runtime change was
+needed. The first packaging smoke run looked for the embedded search script
+under its source filename. Comparing against `dist/assets/ssg-search.js`,
+the generated filename recorded by the registry, resolved the test failure.
+
+`SLUG_OFFLINE=1 sh scripts/prepare-release.sh` verified byte-identical packs,
+then initialized, checked, and built a site outside the SSG checkout. A local
+HTTP download of both release assets passed `shasum -a 256 -c SHA256SUMS`.
+The downloaded archive fetched all seven clutches into an empty cache, then
+checked and served the site with `SLUG_OFFLINE=1`. The full website gate
+passed with the updated docs. GitHub publication has not run.

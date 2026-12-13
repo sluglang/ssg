@@ -3,11 +3,12 @@ val {contains} = import("slug.std")
 val strings = import("slug.string")
 
 export val help:str = 'Slug Site Generator
-Usage: slug . <build|check|serve> [options]
-       slug . init --project <new-directory> [--theme <directory|bundle>]
-       slug . theme check <directory>
-       slug . theme pack <directory> <bundle.ssg-theme>
-       slug . theme unpack <bundle.ssg-theme> <new-directory>
+Usage: slug <app> <build|check|serve> [options]
+       slug <app> init --project <new-directory> [--theme <directory|bundle>]
+       slug <app> theme check <directory>
+       slug <app> theme pack <directory> <bundle.ssg-theme>
+       slug <app> theme unpack <bundle.ssg-theme> <new-directory>
+Use the downloaded .clutch archive as <app>, or . from the SSG checkout.
   --project <directory>   Project directory (default: .)
   --config <file>         Project-relative TOML file (default: site.toml)
   --output <directory>    Project-relative output override (default: dist)

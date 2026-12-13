@@ -1,6 +1,6 @@
 # Implementation plan
 
-Last reviewed: 2026-12-12.
+Last reviewed: 2026-12-13.
 
 The [brief](ssg-brief.md) defines intended behavior. This checklist tracks
 delivery against it; it does not make the entire brief part of the current
@@ -48,6 +48,14 @@ Slug 0.8.0 migration:
 - [x] Run the complete website gate, live preview, and native watch on Slug 0.8.0.
 - [x] Build and verify the 33-page GitHub Pages artifact at `/ssg` locally.
 - [ ] Verify the 0.8.0 Pages workflow on a hosted runner.
+
+SSG 0.1.0 release:
+
+- [x] Document download and use of the standalone clutch in README and the website.
+- [x] Prepare the release notes, packaging command, and checksum procedure.
+- [x] Verify the packed archive outside the SSG checkout and prepare both release assets.
+- [x] Verify download and checksum from a local HTTP URL, first-run dependency fetching, and offline preview.
+- [ ] Tag and publish 0.1.0, then verify the public download.
 
 ## How to maintain this plan
 

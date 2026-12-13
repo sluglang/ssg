@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Prepare the runnable SSG clutch release and document download, checksum
+  verification, and checkout-free use.
+
 - Migrate SSG and Pages CI to Slug v0.8.0. Pin the project's seven direct
   clutches in `project.toml` and launch the generator with `slug .`.
 

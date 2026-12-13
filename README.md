@@ -4,6 +4,30 @@ A library-first static site generator written in Slug. The design and roadmap
 are in [the brief](docs/ssg-brief.md). Track completed work and next steps in
 [the implementation checklist](docs/implementation-plan.md).
 
+## Run a release
+
+Use the full [Slug 0.8.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.8.0)
+and set `SLUG_HOME` to its unpacked directory. Download the SSG clutch from
+[GitHub Releases](https://github.com/sluglang/ssg/releases) into a working
+directory for your site. For 0.1.0, use these commands once the release is published:
+
+```sh
+version=0.1.0
+archive="ssg-$version.clutch"
+curl --fail --location --output "$archive" \
+  "https://github.com/sluglang/ssg/releases/download/v$version/$archive"
+"$SLUG_HOME/bin/slug" "./$archive" init --project my-site
+"$SLUG_HOME/bin/slug" "./$archive" check --project my-site
+"$SLUG_HOME/bin/slug" "./$archive" build --project my-site
+```
+
+The first run can fetch the clutches pinned in the archive. Run `init` for a new
+site, or point `check` and `build` at an existing Markdown site. The generated
+site is in `my-site/dist/`. See [release preparation](docs/releasing.md) to build
+and verify the distribution from source.
+
+## Features
+
 The generator supports Markdown discovery, safe HTML, built-in Mustache
 presentation and CSS, clean URLs, global assets, and validated output planning.
 Configuration includes site.toml metadata/paths, strict validation, CLI overrides,
@@ -71,7 +95,7 @@ or copied theme is required. The [Field Notes example](examples/themed/README.md
 selects the same source without website-specific data. Source edits apply on the
 next build, and native watch follows the external theme as well as the project.
 
-## Run
+## Run from a checkout
 
 Use an existing full Slug v0.8.0 release. Set `SLUG_HOME` to the absolute path
 of the unpacked release and run commands from the SSG checkout. `project.toml`

@@ -6,15 +6,17 @@ order = 20
 
 # Command line
 
-Run the entrypoint from the SSG checkout with the configured release executable:
+Set `SSG_ARCHIVE` to the downloaded clutch as shown in [Getting started](../getting-started/index.md#download-ssg). Use `.` as the entrypoint when working from the SSG checkout.
 
 ```sh
-"$SLUG_HOME/bin/slug" . <build|check|serve> [options]
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" <build|check|serve> [options]
 ```
 
 ## Commands
 
 `check` loads and plans the complete project without publishing output. `build` performs the same validation, stages files, and replaces an owned output directory. `--help` prints usage.
+
+`init --project <new-directory>` creates a starter site. Use `--theme` with a local theme directory or bundle to initialize with that theme. `theme check`, `theme pack`, and `theme unpack` validate, package, and extract themes.
 
 `serve` builds and publishes, then previews generated snapshots on `127.0.0.1`. Open the printed URL, which includes any configured deployment prefix. Ctrl-C stops the server. Without `--watch`, stop and restart after edits; a separate build does not update the active snapshot. Preview requires the installed HTTP/TCP clutches and matching native TCP library.
 
@@ -39,9 +41,8 @@ Values use separate arguments, not `--name=value`. Duplicate options and conflic
 ## Useful checks
 
 ```sh
-"$SLUG_HOME/bin/slug" . check --project website
-"$SLUG_HOME/bin/slug" . check --project website --config site-preview.toml
-"$SLUG_HOME/bin/slug" . build --project my-site --drafts
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" check --project my-site
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" build --project my-site --drafts
 ```
 
-Draft inclusion does not add drafts to search or sitemap indexes. Preview serves only generated files; source files, ownership markers, directory listings, and files subsequently added to output remain unavailable. There is no browser live reload, init, or clean command yet. Try preview in the [tutorial](../getting-started/first-site.md#view-it-locally).
+Draft inclusion does not add drafts to search or sitemap indexes. Preview serves only generated files; source files, ownership markers, directory listings, and files subsequently added to output remain unavailable. Try preview in the [tutorial](../getting-started/first-site.md#view-it-locally).
