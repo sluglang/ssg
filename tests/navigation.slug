@@ -272,3 +272,41 @@ export val sectionSortControlsNavigationListingsAndSequence = fn() {
     io.write(root + "/content/news/section.toml", "sort='random'\n")
     test.assertThrows(fn() { site.discover(site.load(root)) }, "ssg.section")
 }
+
+@test
+export val listedEntriesComeFirstInNavigationAndSequence = fn() {
+    val root = support.temporaryProject()
+    io.write(root + "/content/index.md", "# Home")
+    io.write(root + "/content/docs/section.toml", "first = ['zeta.md', 'deep']")
+    io.write(root + "/content/docs/index.md", "# Docs")
+    io.write(root + "/content/docs/alpha.md", "# Alpha")
+    io.write(root + "/content/docs/zeta.md", "# Zeta")
+    io.write(root + "/content/docs/deep/page.md", "# Page")
+    val model = site.discover(site.load(root))
+    val tree = navigation.build(model.pages, model.sections)
+    val docs = node(tree.entries, "docs")
+    test.assertEqual(map(docs.children, fn(item:navigation.Node):str { item.path }), ["docs/zeta.md", "docs/deep", "docs/alpha.md"])
+    val context = navigation.context(tree, page(model, "docs/index.md"))
+    test.assertEqual(sourceOf(context.next), "docs/zeta.md")
+}
+
+@testWith(["first = ['missing.md']"], true,
+          ["first = ['a.md', 'a.md']"], true,
+          ["first = 'a.md'"], true,
+          ["first = ['a.md']"], false)
+export val firstNamesAreChecked = fn(config:str):bool {
+    val root = support.temporaryProject()
+    io.write(root + "/content/docs/section.toml", config)
+    io.write(root + "/content/docs/a.md", "# A")
+    var rejected = false
+    val check = fn():nil {
+        defer onerror(error) {
+            rejected = true
+            nil
+        }
+        site.discover(site.load(root))
+        nil
+    }
+    check()
+    rejected
+}

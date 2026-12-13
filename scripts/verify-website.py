@@ -71,7 +71,7 @@ def main(runtime_layout="release"):
     checker = [sys.executable, "-B", REPO / "tests/check-website.py"]
     run([runner, REPO / "tests/themes-only.slug"], environment)
     run([runner, REPO / "tests/all.slug"], environment)
-    run([node, "--test", REPO / "tests/search-client.test.js", REPO / "tests/code-copy.test.js"], environment)
+    run([node, "--test", REPO / "tests/search-client.test.js", REPO / "tests/code-copy.test.js", REPO / "tests/theme-nav.test.js"], environment)
     run([sys.executable, "-B", REPO / "tests/pages-target.test.py"], environment)
     run([sys.executable, "-B", REPO / "tests/runtime-layout.test.py"], environment)
 

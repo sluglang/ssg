@@ -10,7 +10,7 @@ val {each, contains, any} = import("slug.std")
 
 export type Section = {
     path:str, parent:str, source:str, configured:bool, title:str, titleExplicit:bool, description:str,
-    order:num|nil, sort:Sort, defaults:map<str, any|nil>, metadata:map<str, any|nil>, warnings:list<str>,
+    order:num|nil, sort:Sort, first:list<str>, defaults:map<str, any|nil>, metadata:map<str, any|nil>, warnings:list<str>,
 }
 export type Sort = "title-asc"|"title-desc"|"source-asc"|"source-desc"
 export type Defaults = {template:str, source:str}
@@ -92,13 +92,31 @@ export val discover = fn(config:configuration.SiteConfig, files:list<str>, folde
                 value:Sort => value
                 _ => fail(source, "sort", "expected title-asc, title-desc, source-asc, or source-desc")
             }
+            val first = match raw.first {
+                nil => []
+                value:list<str> => value
+                _ => fail(source, "first", "expected an array of names")
+            }
+            var warnings:list<str> = []
+            var listed:map<str, bool> = {}
+            each(first, fn(name:str) {
+                val entry = if (folder == "") { name } else { folder + "/" + name }
+                val problem = if (listed[name] != nil) { "listed twice: $name" }
+                    else if (len(strings.split(name, "/")) != 1 || (!contains(files, entry) && directories[entry] == nil)) {
+                        "no page or child section named $name"
+                    } else { nil }
+                if (problem != nil) {
+                    if (config.strict) { fail(source, "first", problem) }
+                    warnings = warnings :+ "$source: first: $problem"
+                }
+                listed = listed + {[name]: true}
+            })
             val defaults = match raw.defaults {
                 nil => {}
                 value:map => value as map<str, any|nil>
                 _ => fail(source, "defaults", "expected a table")
             }
             var resolvedDefaults:map<str, any|nil> = {}
-            var warnings:list<str> = []
             each(strings.sort(keys(defaults)), fn(key:str) {
                 if (key == "template") {
                     val template = templates.name(text(defaults, key, "default", source), source, "defaults.template")
@@ -110,13 +128,13 @@ export val discover = fn(config:configuration.SiteConfig, files:list<str>, folde
             })
             var metadata:map<str, any|nil> = {}
             each(strings.sort(keys(raw)), fn(key:str) {
-                if (!contains(["title", "description", "order", "sort", "defaults"], key)) {
+                if (!contains(["title", "description", "order", "sort", "first", "defaults"], key)) {
                     metadata = metadata + {[key]: raw[key]}
                 }
             })
             {
                 path: folder, parent: directory(folder), source: source, configured: configured,
-                title: title, titleExplicit: raw.title != nil, description: description, order: order, sort: sort, defaults: resolvedDefaults,
+                title: title, titleExplicit: raw.title != nil, description: description, order: order, sort: sort, first: first, defaults: resolvedDefaults,
                 metadata: metadata, warnings: warnings,
             }
         })
@@ -125,7 +143,7 @@ export val discover = fn(config:configuration.SiteConfig, files:list<str>, folde
             result = result :+ {
                 path: folder, parent: directory(folder), source: source, configured: true,
                 title: if (folder == "") { config.title } else { paths.basename(folder) },
-                titleExplicit: false, description: "", order: nil, sort: "title-asc",
+                titleExplicit: false, description: "", order: nil, sort: "title-asc", first: [],
                 defaults: {}, metadata: {}, warnings: [],
             }
         }

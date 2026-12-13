@@ -13,6 +13,7 @@ title = "Language guide"
 description = "Learn the language"
 order = 20
 sort = "source-desc"
+first = ["overview.md", "guides"]
 
 [defaults]
 template = "default"
@@ -27,6 +28,7 @@ name = "Slug contributors"
 | description | String; defaults to empty. Describes the section, not its pages. |
 | order | Optional integer; lower values appear before higher values and entries without an order. |
 | sort | `title-asc` (default), `title-desc`, `source-asc`, or `source-desc`. |
+| first | Names of pages and child directories in this section to list first, in this order. |
 | defaults | Table containing inheritable page properties; currently only template. |
 | Other top-level metadata | Preserved in section.metadata, including nested tables. |
 
@@ -41,6 +43,13 @@ ascending source path. Source sorting uses logical filenames for pages and
 logical directory paths for child sections. Child sections select their own
 sort order. `source-desc` puts newer entries first when filenames start with
 sortable dates such as `2026-12-13-`.
+
+`first` suits mounted documents, which cannot carry an `order` in front matter
+without changing how they read in their repository. Name files with their
+extension, as `overview.md`, and child sections by directory. Listed entries
+come before the rest, ahead of `order` and `sort`, in navigation and in
+previous/next links; the landing page leads the sequence. A name that matches
+nothing, or appears twice, fails in strict mode and warns otherwise.
 
 ## Template precedence
 

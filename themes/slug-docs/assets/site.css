@@ -56,6 +56,7 @@ p{margin:.9rem 0 1.25rem}
 .doc-toc ul,.mobile-toc ul{list-style:none;padding-left:.8rem;margin:.5rem 0;border-left:1px solid var(--line)}
 .doc-toc a,.mobile-toc a{display:block;color:var(--muted);padding:.28rem .2rem;text-decoration:none;line-height:1.6}
 .doc-toc a:hover{color:var(--link)}
+.doc-toc a[aria-current]{color:var(--ink);background:#eaf1df;border-radius:5px;font-weight:700}
 .prose{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
 .prose h1{margin:.25rem 0 1.3rem}
 .prose h2{font-size:1.5rem;margin:2.8rem 0 1rem;padding-top:.25rem}
@@ -70,6 +71,8 @@ p{margin:.9rem 0 1.25rem}
 .prose table{display:block;overflow-x:auto;width:100%;border-collapse:collapse;font-size:.85rem;margin:1.7rem 0}
 .prose th,.prose td{border:1px solid var(--line);padding:.65rem .8rem;text-align:left;vertical-align:top}
 .prose th{background:var(--wash)}
+/* "anywhere" lets a column shrink to a few letters; table words stay whole and the table scrolls. */
+.prose th,.prose td{overflow-wrap:break-word}
 .prose hr{border:0;border-top:1px solid var(--line);margin:2.5rem 0}
 .page-sequence{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--line)}
 .page-sequence>div:last-child{text-align:right}

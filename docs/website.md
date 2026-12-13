@@ -38,6 +38,10 @@ whitespace, and keeps normal selection when clipboard support is unavailable.
 The client requires browser Clipboard API support and a permitted secure context;
 see the [Clipboard API contract](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText).
 
+The same partial loads assets/nav.js. It scrolls the sidebar to the current
+page, highlights the section being read in the table of contents, and does
+nothing on layouts without either. Pages work without it.
+
 Slug regression tests plan the real authored and mounted site, ensuring that future
 source/config/template/reference changes continue to pass the public stages.
 An artifact checker additionally covers links and IDs authored in layouts, which

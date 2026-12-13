@@ -385,6 +385,9 @@ template/data/asset edits, new descendants, changes during builds, and output/mo
 reconfiguration. Input reconciliation prevents generated-output feedback, and a
 single coordinator serializes full rebuilds. Native root loss exits nonzero;
 unsupported watch platforms fail explicitly. Browser refresh is manual.
+The reference theme scrolls its sidebar to the current page, marks the section
+being read in the table of contents, and keeps table words whole. It emits link
+preview metadata. A section can list chosen pages first with `first`.
 Shared-theme resolution and the extracted reference theme now pass the complete
 local gate, including root/subpath consumers and native external-theme watch.
 Next finish negative package/CLI cases and package-aware init acceptance so a
@@ -402,7 +405,7 @@ Run focused tests for changed behavior, followed by the application suite:
 
 ```sh
 "$SLUG_HOME/bin/slug" tests/all.slug
-node --test tests/search-client.test.js tests/code-copy.test.js
+node --test tests/search-client.test.js tests/code-copy.test.js tests/theme-nav.test.js
 python3 tests/check-preview.py
 python3 tests/check-watch.py
 "$SLUG_HOME/bin/slug" . check --project examples/minimal

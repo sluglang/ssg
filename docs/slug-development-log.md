@@ -2286,3 +2286,13 @@ and `python3 tests/check-watch.py` passed, with native watch outside the sandbox
 decisions in descending source order. Injecting broken links in separate
 chapters produced two compact diagnostics and preserved all 291 output files
 byte-for-byte. The release checksum verified with `shasum -a 256 -c SHA256SUMS`.
+
+## Section reading order (2026-12-13)
+
+- A `defer onerror` handler whose last expression is an assignment of a `bool`,
+  in a function returning `nil`, fails to compile with `expected nil, got bool`
+  at the handler. Workaround: end the handler with `nil`.
+- `slug.test.runner` runs only exported functions. A `@test` or `@testWith`
+  binding without `export` is skipped with no warning, so the suite passes with
+  the test never run. Impact: two new tests looked green. Resolution: export
+  them. Suggestion for Slug: warn about tagged bindings that are not exported.

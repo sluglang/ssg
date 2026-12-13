@@ -19,5 +19,5 @@ jobs:
         with:
           node-version: '22'
       - name: Test browser interactions
-        run: node --test tests/search-client.test.js tests/code-copy.test.js
+        run: node --test tests/search-client.test.js tests/code-copy.test.js tests/theme-nav.test.js
 

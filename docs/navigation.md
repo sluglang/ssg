@@ -17,7 +17,7 @@ page's title is used, falling back to the directory name. Section order takes
 precedence over landing-page order. Siblings with numeric order precede those
 without one, then sort numerically, by title, and by source/path as a stable,
 locale-independent tie-breaker. A section may change its sibling order with
-[`sort` in section.toml](sections.md). Only template defaults are inherited; these
+[`sort` or `first` in section.toml](sections.md). Only template defaults are inherited; these
 navigation identity rules do not change page metadata.
 
 ## Contextual flags and HTML

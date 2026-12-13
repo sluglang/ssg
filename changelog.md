@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add link preview metadata to the `slug-docs` theme, with an optional image.
+
+- List chosen pages first in a section with `first` in `section.toml`.
+
+- In the `slug-docs` theme, scroll the sidebar to the current page, mark the
+  section being read in the table of contents, and keep table words whole.
+
 - Report independent content errors together with compact source diagnostics
   in check, build, and preview.
 - Configure title or source-path sort order per section for navigation,

@@ -11,7 +11,7 @@ the subject a site must document.
 theme.toml                 # identity, format/context version, safe defaults
 templates/docs.mustache    # documentation layout
 templates/partials/        # header, footer, search, breadcrumbs, page sequence
-assets/                    # shared CSS, generic favicon, code-copy enhancement
+assets/                    # shared CSS, generic favicon, code-copy and navigation scripts
 data/theme.toml            # generic presentation defaults
 ```
 
@@ -49,7 +49,8 @@ supplying the complete theme settings object, rather than a recursive merge.
 ## Presentation settings
 
 `data/theme.toml` supplies `brand_mark`, `split_brand`, and the lists
-`footer_notes`, `sidebar_notes`, `colophons`, `status_labels`, and `stylesheets`.
+`footer_notes`, `sidebar_notes`, `social_images` (absolute image URLs for link previews),
+`colophons`, `status_labels`, and `stylesheets`.
 Empty lists omit the associated markup. The default brand uses `site.title`;
 when `split_brand = true`, supply `brand_primary` and `brand_secondary` too.
 Stylesheet paths are project-relative public URLs such as `assets/custom.css`.

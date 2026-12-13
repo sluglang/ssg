@@ -61,7 +61,7 @@ The installed TOML parser does not support arrays-of-tables, floats, dates, or m
 
 `source_root` and `source_url` also work on individual mounts. See [content mounts](../docs/mounts.md#link-to-unpublished-repository-files) for the URL override and path rules.
 
-Set `sort` in `section.toml` to `title-asc`, `title-desc`, `source-asc`, or `source-desc` to order navigation and previous/next links within that section. See [section settings](../docs/sections.md) for precedence.
+Set `sort` in `section.toml` to `title-asc`, `title-desc`, `source-asc`, or `source-desc` to order navigation and previous/next links within that section, or `first` to list chosen pages ahead of the rest. See [section settings](../docs/sections.md) for precedence.
 
 ## Current limits
 
