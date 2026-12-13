@@ -72,13 +72,13 @@ test("empty query does not fetch; multiword matching ranks titles and uses safe 
   assert.equal(app.calls(), 1, "successful index load is reused");
 });
 
-test("results are capped and score ties use deterministic URL order", async () => {
+test("results are capped and score ties follow index order", async () => {
   const pages = Array.from({length: 25}, (_, index) => page(`/docs/${String(25 - index).padStart(2, "0")}/`, "Common"));
   const app = setup(async () => response(pages));
   await app.submit("common");
   assert.equal(app.results.children.length, 20);
-  assert.equal(app.results.children[0].children[0].href, "/docs/01/");
-  assert.equal(app.status.textContent, "25 results; showing 20.");
+  assert.equal(app.results.children[0].children[0].href, "/docs/25/");
+  assert.equal(app.status.textContent, "25 results; showing up to 20 in each group.");
 });
 
 test("failed requests can be retried and clear obsolete results", async () => {
@@ -180,4 +180,40 @@ test("keyboard focus, Escape, and outside focus dismiss search without stale req
   assert.equal(app.isOpen(), false);
   app.type("another query");
   assert.ok(app.isOpen(), "typing reopens search after Escape");
+});
+
+const urls = app => app.results.children.map(item => item.children[0].href);
+
+test("secondary sections collect behind a disclosure, after the other results", async () => {
+  const decision = (url, title, extra = {}) => ({...page(url, title), section: "Decisions", secondary: true, ...extra});
+  const app = setup(async () => response([
+    decision("/decisions/old/", "Match old", {last: true}),
+    decision("/decisions/new/", "Match new"),
+    {...page("/language/", "Guide", "match arms"), section: "Language"},
+  ]));
+  await app.submit("match");
+  const [first, more] = app.results.children;
+  assert.equal(first.children[0].href, "/language/");
+  assert.equal(first.children[1].textContent, "Language");
+  const [summary, list] = more.children[0].children;
+  assert.equal(summary.textContent, "2 results in Decisions");
+  assert.equal(more.children[0].open, false);
+  assert.deepEqual(list.children.map(item => item.children[0].href), ["/decisions/new/", "/decisions/old/"]);
+  assert.equal(app.status.textContent, "3 results, 2 of them in Decisions.");
+  await app.submit("old");
+  assert.equal(app.results.children[0].children[0].open, true, "a lone group starts open");
+});
+
+test("whole words outrank letters inside a word, and snippets show the match", async () => {
+  const app = setup(async () => response([
+    page("/inside/", "Constructor"),
+    page("/word/", "Structs"),
+    page("/far/", "Other", `Other ${"destructure ".repeat(20)}struct fields`),
+  ]));
+  await app.submit("struct");
+  assert.deepEqual(urls(app), ["/word/", "/inside/", "/far/"]);
+  const summary = app.results.children[2].children[1].textContent;
+  assert.ok(summary.startsWith("…") && summary.includes("struct fields"), "a whole word places the excerpt: " + summary);
+  await app.submit("(.*");
+  assert.equal(app.status.textContent, "No results found.");
 });

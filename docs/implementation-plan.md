@@ -388,6 +388,8 @@ unsupported watch platforms fail explicitly. Browser refresh is manual.
 The reference theme scrolls its sidebar to the current page, marks the section
 being read in the table of contents, and keeps table words whole. It emits link
 preview metadata. A section can list chosen pages first with `first`.
+Search ranks whole words, excerpts matches, and groups results from secondary
+sections; the index no longer repeats the site description.
 Shared-theme resolution and the extracted reference theme now pass the complete
 local gate, including root/subpath consumers and native external-theme watch.
 Next finish negative package/CLI cases and package-aware init acceptance so a

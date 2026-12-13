@@ -11,7 +11,7 @@ val urls = import("ssg.urls")
 val {each, contains} = import("slug.std")
 
 export type Page = {
-    source:str, origin:str, markdown:str, bodyLine:num, title:str, description:str,
+    source:str, origin:str, markdown:str, bodyLine:num, title:str, description:str, ownDescription:str,
     template:str, templateSource:str, section:str, order:num|nil, draft:bool, hidden:bool, tags:list<str>, aliases:list<str>,
     metadata:map<str, any|nil>, sourceLink:configuration.SourceLink|nil, landing:bool, route:str, url:str, canonical_url:str, output:str,
 }
@@ -77,6 +77,8 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
     // Resolve the presentation fallback without replacing an explicitly empty value.
     val siteDescription:str = config.site.description
     val description = text(raw, "description", siteDescription, source)
+    // Search must not treat the site's description as every page's own words.
+    val ownDescription = text(raw, "description", "", source)
     val defaults:sections.Defaults = inherited ?? {template: config.defaultTemplate, source: config.source}
     val template = templates.name(text(raw, "template", defaults.template, source), source)
     val templateSource = if (raw.template == nil) { defaults.source } else { source }
@@ -113,7 +115,7 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
     val basePath:str = config.site.base_path
     {
         source: document.source, origin: source, markdown: document.markdown, bodyLine: document.bodyLine,
-        title: pageTitle, description: description, template: template,
+        title: pageTitle, description: description, ownDescription: ownDescription, template: template,
         templateSource: templateSource, section: sections.directory(document.source), order: order,
         draft: draft, hidden: hidden, tags: tags, aliases: aliases, metadata: metadata,
         sourceLink: sourceLink, landing: landing, route: routing.route, url: urls.deploy(routing.route, basePath),

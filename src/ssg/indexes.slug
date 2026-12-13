@@ -4,6 +4,9 @@ val mustache = import("slug.text.mustache")
 val content = import("ssg.content")
 val inspection = import("ssg.inspection")
 val registry = import("ssg.registry")
+val navigation = import("ssg.navigation")
+val sections = import("ssg.sections")
+val paths = import("ssg.paths")
 val {each, filter, sort} = import("slug.std")
 
 val fail = fn(source:str, message:str):never {
@@ -28,15 +31,69 @@ val eligible = fn(pages:list<content.Page>, source:str):list<content.Page> {
     sort(included, fn(a:content.Page, b:content.Page):bool { a.url < b.url })
 }
 
-export val search = fn(pages:list<content.Page>, analyses:map<str, inspection.Inspection>, source:str):str {
-    var rows:list<{title:str, url:str, description:str, headings:list<str>, text:str}> = []
+// Where a page's search result belongs: its reading position, its section's
+// label, and whether that section ranks its results after the others.
+export type Place = {position:num, section:str, secondary:bool, last:bool}
+
+export val places = fn(tree:navigation.Tree, sectionList:list<sections.Section>, pages:list<content.Page>):map<str, Place> {
+    var positions:map<str, num> = {}
+    var next = 0
+    val visit = fn(nodes:list<navigation.Node>):nil {
+        each(nodes, fn(node:navigation.Node) {
+            if (node.source != "") {
+                positions = positions + {[node.source]: next}
+                next = next + 1
+            }
+            visit(node.children)
+        })
+    }
+    visit(tree.entries)
+    var result:map<str, Place> = {}
+    each(pages, fn(page:content.Page) {
+        var mode = "primary"
+        var suffix = ""
+        // Sorted paths place every ancestor before its descendants.
+        each(sectionList, fn(section:sections.Section) {
+            if (section.path == "" || page.section == section.path || paths.starts(page.section, section.path + "/")) {
+                match section.search {
+                    value:str => { mode = value }
+                    _ => nil
+                }
+                match section.searchLast {
+                    value:str => { suffix = value }
+                    _ => nil
+                }
+            }
+        })
+        val identity = tree.sectionInfo[page.section]
+        val label = if (page.section == "" || identity == nil) { "" } else { identity.title }
+        val stem = page.source[0:len(page.source) - len(".md")]
+        result = result + {[page.source]: {
+            position: positions[page.source] ?? next, section: label,
+            secondary: mode == "secondary", last: suffix != "" && paths.ends(stem, suffix),
+        }}
+    })
+    result
+}
+
+export val search = fn(pages:list<content.Page>, analyses:map<str, inspection.Inspection>, source:str, placed:map<str, Place> = {}):str {
+    var rows:list<{title:str, url:str, description:str, headings:list<str>, text:str, section:str, secondary:bool, last:bool}> = []
     var total = 0
-    each(eligible(pages, source), fn(page:content.Page) {
+    val position = fn(page:content.Page):num { match placed[page.source] { nil => 0; place => place.position } }
+    // The client breaks score ties by index order, so list pages as they are read.
+    val ordered = sort(eligible(pages, source), fn(a:content.Page, b:content.Page):bool {
+        if (position(a) != position(b)) { position(a) < position(b) } else { a.url < b.url }
+    })
+    each(ordered, fn(page:content.Page) {
         val inspected = analyses[page.source]
         if (inspected == nil) { fail(page.origin, "missing extracted text for search") }
-        total = total + len(strings.toBytes(page.title + page.url + page.description + inspected.text + strings.join(inspected.headings, "")))
+        total = total + len(strings.toBytes(page.title + page.url + page.ownDescription + inspected.text + strings.join(inspected.headings, "")))
         if (total > 4194304) { fail(source, "search source text exceeds 4 MiB") }
-        rows = rows :+ {title: page.title, url: page.url, description: page.description, headings: inspected.headings, text: inspected.text}
+        val place = placed[page.source] ?? {position: 0, section: "", secondary: false, last: false}
+        rows = rows :+ {
+            title: page.title, url: page.url, description: page.ownDescription, headings: inspected.headings,
+            text: inspected.text, section: place.section, secondary: place.secondary, last: place.last,
+        }
     })
     val text = json.stringify({version: 1, pages: rows}) + "\n"
     if (len(strings.toBytes(text)) > 5242880) { fail(source, "search JSON exceeds 5 MiB") }

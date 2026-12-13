@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Rank search results by whole words, label them with their section, and excerpt
+  the text around the match. A section can collect its results apart with
+  `search = "secondary"`.
+- Stop indexing the site description as the text of every page without its own.
+
 - Add link preview metadata to the `slug-docs` theme, with an optional image.
 
 - List chosen pages first in a section with `first` in `section.toml`.

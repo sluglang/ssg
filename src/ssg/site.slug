@@ -208,7 +208,7 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
     })
     var entries:list<Output> = []
     if (config.search && len(keys(analyses)) == len(model.pages)) {
-        val index = diagnostics.capture(report, fn() { indexes.search(model.pages, analyses, config.source) })
+        val index = diagnostics.capture(report, fn() { indexes.search(model.pages, analyses, config.source, indexes.places(navigationTree, model.sections, model.pages)) })
         if (index != nil) {
             entries = entries + [
                 {path: "search.json", content: index, source: "<search index>"},

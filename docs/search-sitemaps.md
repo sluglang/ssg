@@ -25,10 +25,29 @@ pages are published and can be linked explicitly, but are omitted from these
 automatic discovery indexes. This is not access control. Aliases, assets,
 section-only labels, and generated resources do not become index entries.
 
-Entries sort by deployed page URL using locale-independent comparison. Routes,
+Sitemap entries sort by deployed page URL using locale-independent comparison.
+Search entries follow the navigation's reading order, with pages outside it
+ordered by URL. Routes,
 canonical URLs, and .html mode follow the existing page model. Under /docs,
 search entry URLs start /docs/ and sitemap locations contain the canonical
 mount exactly once. Each feature can be enabled independently.
+
+## Secondary sections
+
+A section of records, such as design decisions or release notes, can outnumber
+the pages a reader is usually after. Rank its results apart in `section.toml`:
+
+```toml
+search = "secondary"
+search_last = "-superseded"
+```
+
+`search` is `primary` (the default) or `secondary`. The client lists primary
+results first and collects secondary ones in a closed disclosure that says how
+many there are; it starts open when nothing else matches. `search_last` names a
+file name suffix, before `.md`: matching pages rank after the others in their
+group. Both settings apply to child sections unless those set their own.
+Secondary pages stay in navigation, the sitemap, and the index.
 
 ## Static search index
 
@@ -42,9 +61,12 @@ standalone versioned document, never inserted into an inline script:
 Text comes from public Markdown tree extraction, not rendered HTML. It includes
 literal code and raw-HTML text according to the toText contract. Heading labels
 are decoded plain text in document order, including when heading IDs are disabled.
-Titles and descriptions retain their original string values. No token-color HTML,
+Titles and descriptions retain their original string values. A description is
+the page's own front matter value, or empty; the site description is not
+repeated in every entry. Each entry also has `section`, its section's title
+(empty at the root), and the booleans `secondary` and `last` described below. No token-color HTML,
 source filesystem paths, or build times are added. JSON object keys use the
-installed serializer's canonical ordering; page arrays use URL order.
+installed serializer's canonical ordering.
 
 The built-in layout displays a search form when enabled. Custom layouts may use:
 
@@ -72,12 +94,16 @@ is not a supported search transport. The browser needs JavaScript and fetch;
 normal generated links work without JavaScript.
 
 Matching is case-insensitive substring matching with all query terms required.
-Title, headings, description, and body contribute weights 8/4/2/1; an exact-title
-match adds 16. Ties sort by URL. Queries are capped at 200 JavaScript string units
-and eight whitespace-separated terms. Display at most 20 results, with plain
-180-code-point descriptions/body excerpts. There is no stemming, fuzzy search,
-Unicode normalization, or backend ranking. Result text uses textContent and
-created DOM nodes, never innerHTML; result URLs must be local root paths.
+Title, headings, description, and body contribute weights 8/4/2/1, doubled when
+the term is a whole word or its plural in `s` or `es`; an exact-title match adds
+32. Ties keep index order. Queries are capped at 200 JavaScript string units and
+eight whitespace-separated terms. Display at most 20 primary and 20 secondary
+results, each with its title, section label, and a 180-code-point excerpt around
+the first whole-word match in the body, or else the first match, or else the
+description. There is no other
+stemming, fuzzy search, Unicode normalization, or backend ranking. Result text
+uses textContent and created DOM nodes, never innerHTML; result URLs must be
+local root paths.
 
 ## Sitemap
 
@@ -115,7 +141,8 @@ failure preserves the previous site. Repeated builds have identical bytes.
 
 indexes.reservations(search, sitemap) returns typed registry entries.
 registry.build accepts an optional final generated-entry list. indexes.search
-accepts pages, the inspection map, and a diagnostic source; indexes.sitemap
+accepts pages, the inspection map, a diagnostic source, and an optional map
+from indexes.places giving reading order and section ranking; indexes.sitemap
 accepts pages and a source. Both return strings. SiteConfig now has search and
 sitemap booleans; standard site.load validates them. Custom configuration record
 builders must provide them. Inspection also exposes headings:list<str>, so custom

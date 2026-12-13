@@ -6,7 +6,7 @@ val io = import("ssg.io")
 val site = import("ssg.site")
 val indexes = import("ssg.indexes")
 val inspection = import("ssg.inspection")
-val {each, map, range} = import("slug.std")
+val {each, map, range, contains} = import("slug.std")
 val {temporaryProject, find} = import("support")
 
 @test
@@ -196,4 +196,33 @@ export val customTemplatesCanOptIntoGeneratedSearchPresentation = fn() {
     val html = io.text(root + "/dist/index.html")
     test.assertTrue(find(html, "<p>/search.json</p>") != nil)
     test.assertTrue(find(html, "data-ssg-search") != nil)
+}
+
+@test
+export val searchPlacesPagesAndIndexesOnlyTheirOwnDescriptions = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/site.toml", "[site]\ndescription='Shared words'\n[features]\nsearch=true")
+    io.write(root + "/content/index.md", "# Home")
+    io.write(root + "/content/notes/section.toml", "title='Notes'\nsearch='secondary'\nsearch_last='-old'")
+    io.write(root + "/content/notes/b-old.md", "# Old")
+    io.write(root + "/content/notes/deep/a.md", "+++\ndescription='Mine'\n+++\n# Deep")
+    site.build(root)
+    val text = io.text(root + "/dist/search.json")
+    test.assertEqual(find(text, "Shared words"), nil)
+    val parsed = json.parseStrict(text)
+    match parsed {
+        index:map => {
+            val pages = index.pages as list<{url:str, description:str, section:str, secondary:bool, last:bool}>
+            val rows = map(pages, fn(row:{url:str, description:str, section:str, secondary:bool, last:bool}):str {
+                "${row.url}|${row.description}|${row.section}|${row.secondary}|${row.last}"
+            })
+            test.assertTrue(contains(rows, "/||" + "|false|false"))
+            test.assertTrue(contains(rows, "/notes/b-old/||Notes|true|true"))
+            test.assertTrue(contains(rows, "/notes/deep/a/|Mine|deep|true|false"))
+        }
+        _ => throw "expected search index"
+    }
+    io.write(root + "/content/notes/section.toml", "search='hidden'")
+    test.assertThrows(fn() { site.discover(site.load(root)) }, "ssg.section")
 }

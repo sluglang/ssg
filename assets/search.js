@@ -6,7 +6,65 @@
     !value.startsWith("//") && !/[\\\u0000-\u0020\u007f]/.test(value);
   const validPage = page => page && localPath(page.url) &&
     ["title", "description", "text"].every(key => typeof page[key] === "string") &&
-    Array.isArray(page.headings) && page.headings.every(heading => typeof heading === "string");
+    Array.isArray(page.headings) && page.headings.every(heading => typeof heading === "string") &&
+    ["undefined", "string"].includes(typeof page.section) &&
+    ["secondary", "last"].every(key => ["undefined", "boolean"].includes(typeof page[key]));
+  const CAP = 20;
+  // A whole word, or its plural, counts for twice what the same letters inside
+  // another word do.
+  const wholeWord = term => new RegExp(
+    `(?<![\\p{L}\\p{N}_])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:e?s)?(?![\\p{L}\\p{N}_])`, "u");
+  function matcher(term) {
+    const word = wholeWord(term);
+    return (field, weight) => !field.includes(term) ? 0 : word.test(field) ? weight * 2 : weight;
+  }
+  // The text around the first match, a whole word if there is one, so that
+  // results can be told apart. The title is already shown above it.
+  function snippet(page, terms) {
+    let text = page.text.replace(/\s+/g, " ");
+    if (text.startsWith(`${page.title} `)) text = text.slice(page.title.length + 1);
+    const lower = text.toLowerCase();
+    const first = positions => positions.filter(at => at >= 0).sort((a, b) => a - b)[0];
+    const at = first(terms.map(term => lower.search(wholeWord(term)))) ??
+      first(terms.map(term => lower.indexOf(term)));
+    if (at === undefined) return Array.from(page.description || text).slice(0, 180).join("");
+    let start = Math.max(0, at - 60);
+    if (start > 0) start = text.indexOf(" ", start) + 1 || start;
+    return (start > 0 ? "…" : "") + Array.from(text.slice(start)).slice(0, 180).join("");
+  }
+  function result(page, terms) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = page.url;
+    link.textContent = page.title;
+    item.append(link);
+    if (page.section && page.section !== page.title) {
+      const label = document.createElement("span");
+      label.className = "search-section";
+      label.textContent = page.section;
+      item.append(label);
+    }
+    const summary = document.createElement("p");
+    summary.textContent = snippet(page, terms);
+    item.append(summary);
+    return item;
+  }
+  // Results from secondary sections, behind a disclosure that says how many.
+  const placeName = pages => new Set(pages.map(page => page.section)).size === 1 && pages[0].section
+    ? pages[0].section : "other sections";
+  function secondaryGroup(pages, terms, open) {
+    const item = document.createElement("li");
+    item.className = "search-more";
+    const details = document.createElement("details");
+    details.open = open;
+    const summary = document.createElement("summary");
+    summary.textContent = `${pages.length} result${pages.length === 1 ? "" : "s"} in ${placeName(pages)}`;
+    const list = document.createElement("ol");
+    for (const page of pages.slice(0, CAP)) list.append(result(page, terms));
+    details.append(summary, list);
+    item.append(details);
+    return item;
+  }
   function load(path) {
     const url = new URL(path, window.location.href);
     if (url.origin !== window.location.origin) return Promise.reject(new Error("External search index"));
@@ -68,25 +126,22 @@
         const pages = await load(form.dataset.index);
         if (current !== revision) return;
         const matches = [];
-        for (const page of pages) {
-          if (!terms.every(term => page.fields.some(field => field.includes(term)))) continue;
-          const score = terms.reduce((sum, term) => sum + page.fields.reduce((weight, field, i) =>
-            weight + (field.includes(term) ? [8, 4, 2, 1][i] : 0), 0), page.fields[0] === query ? 16 : 0);
-          matches.push({page, score});
-        }
-        matches.sort((a, b) => b.score - a.score || (a.page.url < b.page.url ? -1 : a.page.url > b.page.url ? 1 : 0));
-        for (const {page} of matches.slice(0, 20)) {
-          const item = document.createElement("li");
-          const link = document.createElement("a");
-          link.href = page.url;
-          link.textContent = page.title;
-          const snippet = document.createElement("p");
-          const text = (page.description || page.text).replace(/\s+/g, " ");
-          snippet.textContent = Array.from(text).slice(0, 180).join("");
-          item.append(link, snippet);
-          results.append(item);
-        }
-        status.textContent = matches.length ? `${matches.length} result${matches.length === 1 ? "" : "s"}${matches.length > 20 ? "; showing 20" : ""}.` : "No results found.";
+        const matchers = terms.map(matcher);
+        pages.forEach((page, position) => {
+          if (!terms.every(term => page.fields.some(field => field.includes(term)))) return;
+          const score = matchers.reduce((sum, match) => sum + page.fields.reduce((total, field, i) =>
+            total + match(field, [8, 4, 2, 1][i]), 0), page.fields[0] === query ? 32 : 0);
+          matches.push({page, score, position});
+        });
+        matches.sort((a, b) => Boolean(a.page.last) - Boolean(b.page.last) ||
+          b.score - a.score || a.position - b.position);
+        const main = matches.filter(match => !match.page.secondary).map(match => match.page);
+        const secondary = matches.filter(match => match.page.secondary).map(match => match.page);
+        for (const page of main.slice(0, CAP)) results.append(result(page, terms));
+        if (secondary.length) results.append(secondaryGroup(secondary, terms, main.length === 0));
+        const capped = main.length > CAP || secondary.length > CAP;
+        const below = main.length && secondary.length ? `, ${secondary.length} of them in ${placeName(secondary)}` : "";
+        status.textContent = matches.length ? `${matches.length} result${matches.length === 1 ? "" : "s"}${below}${capped ? `; showing up to ${CAP} in each group` : ""}.` : "No results found.";
       } catch (error) {
         if (current === revision) status.textContent = "Search unavailable. Please try again.";
       }

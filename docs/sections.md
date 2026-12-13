@@ -29,6 +29,8 @@ name = "Slug contributors"
 | order | Optional integer; lower values appear before higher values and entries without an order. |
 | sort | `title-asc` (default), `title-desc`, `source-asc`, or `source-desc`. |
 | first | Names of pages and child directories in this section to list first, in this order. |
+| search | `primary` (default) or `secondary`; see [search](search-sitemaps.md#secondary-sections). |
+| search_last | File name suffix whose pages rank last in search. |
 | defaults | Table containing inheritable page properties; currently only template. |
 | Other top-level metadata | Preserved in section.metadata, including nested tables. |
 

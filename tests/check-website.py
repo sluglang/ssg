@@ -82,7 +82,7 @@ def verify(directory, base_path, canonical):
     index = json.loads((directory / "search.json").read_text())
     assert index["version"] == 1
     indexed = [page["url"] for page in index["pages"]]
-    assert indexed == sorted(set(indexed)), "search entries not unique/sorted"
+    assert len(indexed) == len(set(indexed)), "search entries not unique"
     assert set(indexed).issubset(pages), "search points at missing pages"
     assert len((directory / "search.json").read_bytes()) <= 5 * 1024 * 1024
     sitemap = directory / "sitemap.xml"
@@ -90,7 +90,8 @@ def verify(directory, base_path, canonical):
         root = ET.fromstring(sitemap.read_bytes())
         locations = [node.text for node in root.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         expected = [canonical.rstrip("/") + url[len(base_path):] for url in indexed]
-        assert locations == expected, "sitemap and search URLs disagree"
+        assert sorted(locations) == sorted(expected), "sitemap and search URLs disagree"
+        assert locations == sorted(locations), "sitemap is not in URL order"
         assert "lastmod" not in sitemap.read_text(), "unexpected sitemap timestamps"
     else:
         assert not sitemap.exists(), "local configuration should omit sitemap"
