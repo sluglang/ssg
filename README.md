@@ -41,6 +41,8 @@ See [configuration](docs/configuration.md), [content](docs/content.md),
 [Content mounts](docs/mounts.md) merge selected external documents into the same
 site. A local docs/index.md can provide the landing page while root docs/ supplies
 its chapters, with shared navigation, links, search, and sitemap output.
+Repository documentation can use README landing pages, a collapsed sidebar,
+and source links for files outside the published selection.
 
 Custom Mustache layouts and contained partials support distinct page presentations.
 Hierarchical navigation includes contextual flags, breadcrumbs, and section-scoped
@@ -158,7 +160,7 @@ local targets are validated. Referenced local files are copied at their path
 relative to content; shared references produce one copy. Root and [subpath deployments](docs/deployment.md) are supported through site.url;
 custom layouts use site.base_path for static resource URLs.
 
-Markdown is limited to 64 KiB per document; copied assets to 8 MiB each.
+Markdown documents are limited to 1 MiB each, and copied assets to 8 MiB each.
 The complete output plan is held in memory; aggregate memory is not bounded.
 Raw HTML is escaped and embedded code is displayed without execution.
 

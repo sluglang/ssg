@@ -1,0 +1,29 @@
+val markdown = import("slug.text.markdown")
+
+export val maxBytes:num = 1048576
+val options:markdown.RenderOptions = {maxBytes: maxBytes, maxDepth: 32, maxNodes: 262144, maxOutputBytes: 1048576}
+
+export val parse = fn(source:str):markdown.Document { markdown.parse(source, options) }
+
+export val transform = fn(document:markdown.Document, visit:fn<markdown.Node, markdown.Node>):markdown.Document {
+    markdown.transform(document, visit, options)
+}
+
+export val toText = fn(document:markdown.Document):str { markdown.toText(document, options) }
+export val render = fn(document:markdown.Document):str { markdown.render(document, options) }
+
+export val atSource = fn<T>(source:str, work:fn<T>):T {
+    defer onerror(error) {
+        match error {
+            {type: "markdown.limit", msg: message:str, data: limits} => throw Error {
+                type: "markdown.limit", code: "SSG-MARKDOWN-001", msg: "$source: $message",
+                data: {source: source, limits: limits}, cause: error,
+            }
+            {type: "ssg.highlight", msg: message:str} => throw Error {
+                type: "ssg.highlight", code: "SSG-HIGHLIGHT-001", msg: "$source: $message", data: {source: source}, cause: error,
+            }
+            _ => throw error
+        }
+    }
+    work()
+}

@@ -28,13 +28,19 @@ export val normalize = fn(path:str):str {
         if (part != "" && part != ".") { parts = parts :+ part }
     })
     val result = strings.join(parts, "/")
-    if (absolute) { "/" + result } else if (result == "") { "." } else { result }
+    if (absolute) { "/" + result } else if (result == "") { if (starts(path, "/")) { "/" } else { "." } } else { result }
+}
+
+export val inside = fn(child:str, parent:str):bool {
+    if (parent == ".") { return !starts(child, "/") }
+    if (parent == "/") { return starts(child, "/") }
+    child == parent || starts(child, parent + "/")
 }
 
 export val parent = fn(path:str):str {
     val parts = strings.split(path, "/")
     val result = strings.join(parts[0:len(parts) - 1], "/")
-    if (result == "") { "." } else { result }
+    if (result == "") { if (starts(path, "/")) { "/" } else { "." } } else { result }
 }
 
 export val basename = fn(path:str):str { strings.split(path, "/")[-1] }

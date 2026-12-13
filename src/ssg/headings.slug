@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val md = import("slug.text.markdown")
 val strings = import("slug.string")
 val bytes = import("slug.bytes")
@@ -59,10 +60,10 @@ export val prepare = fn(document:md.Document, enabled:bool = true):Prepared {
     var used:map<str, bool> = {}
     var ids:list<str> = []
     var toc:list<Node> = []
-    val updated = md.transform(document, fn(node:md.Node):md.Node {
+    val updated = markup.transform(document, fn(node:md.Node):md.Node {
         match node {
             h:md.Node.Heading => {
-                val title = md.toText(md.Document {children: [md.Node.Paragraph {children: h.children}]})
+                val title = markup.toText(md.Document {children: [md.Node.Paragraph {children: h.children}]})
                 val base = identifier(title)
                 val unique = fn(index:num):str {
                     val candidate = if (index == 1) { base } else { "$base-$index" }
@@ -132,7 +133,7 @@ export val validate = fn(document:md.Document, page:content.Page, catalog:Catalo
             }
         }
     }
-    md.transform(document, fn(node:md.Node):md.Node {
+    markup.transform(document, fn(node:md.Node):md.Node {
         match node {
             l:md.Node.Link => check(l.url, l.span)
             i:md.Node.Image => check(i.url, i.span)

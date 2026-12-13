@@ -2,7 +2,7 @@ val content = import("ssg.content")
 val sections = import("ssg.sections")
 val paths = import("ssg.paths")
 val strings = import("slug.string")
-val {each, filter, map, find} = import("slug.std")
+val {each, filter, map} = import("slug.std")
 
 export type Summary = {
     source:str, title:str, description:str, route:str, url:str, canonical_url:str,
@@ -101,7 +101,12 @@ val pageNode = fn(page:Summary):Node {
 
 // Group by source hierarchy, independently of any explicit route overrides.
 export val build = fn(pages:list<content.Page>, sectionList:list<sections.Section>):Tree {
-    val summaries = map(visible(pages), summary)
+    val visiblePages = visible(pages)
+    val summaries = map(visiblePages, summary)
+    var landings:map<str, Summary> = {}
+    each(visiblePages, fn(page:content.Page) {
+        if (page.landing) { landings = landings + {[page.section]: summary(page)} }
+    })
     var groups:map<str, list<Summary>> = {}
     each(summaries, fn(page:Summary) {
         val group = groups[page.section] ?? []
@@ -109,8 +114,7 @@ export val build = fn(pages:list<content.Page>, sectionList:list<sections.Sectio
     })
     var info:map<str, SectionInfo> = {}
     each(sectionList, fn(section:sections.Section) {
-        val indexSource = if (section.path == "") { "index.md" } else { section.path + "/index.md" }
-        val landing = find(summaries, fn(page:Summary):bool { page.source == indexSource })
+        val landing = landings[section.path]
         val title = if (section.titleExplicit || landing == nil) { section.title } else { landing.title }
         info = info + {[section.path]: {
             path: section.path, parent: section.parent, title: title,
@@ -130,8 +134,8 @@ export val build = fn(pages:list<content.Page>, sectionList:list<sections.Sectio
         }
         var nodes:list<Node> = []
         each(groups[folder] ?? [], fn(page:Summary) {
-            val indexSource = if (folder == "") { "index.md" } else { folder + "/index.md" }
-            if (folder == "" || page.source != indexSource) { nodes = nodes :+ pageNode(page) }
+            val landing = landings[folder]
+            if (folder == "" || landing == nil || page.source != landing.source) { nodes = nodes :+ pageNode(page) }
         })
         each(sectionList, fn(section:sections.Section) {
             if (section.path != "" && section.parent == folder) {
@@ -189,8 +193,7 @@ export val context = fn(tree:Tree, current:content.Page):Context {
     val breadcrumbs = map(chain, fn(folder:str):Breadcrumb {
         val identity = tree.sectionInfo[folder]
         if (identity == nil) { throw "missing section identity: $folder" }
-        val indexSource = if (folder == "") { "index.md" } else { folder + "/index.md" }
-        val active = current.source == indexSource
+        val active = current.landing && current.section == folder
         {
             path: folder, source: if (active) { current.source } else { identity.source },
             title: if (active && !identity.has_page) { current.title } else { identity.title },
@@ -198,8 +201,7 @@ export val context = fn(tree:Tree, current:content.Page):Context {
             active: active, ancestor: !active,
         }
     })
-    val indexSource = if (current.section == "") { "index.md" } else { current.section + "/index.md" }
-    val fullBreadcrumbs = if (current.source == indexSource) { breadcrumbs }
+    val fullBreadcrumbs = if (current.landing) { breadcrumbs }
         else { breadcrumbs :+ {
             path: current.source, source: current.source, title: current.title, route: current.route,
             url: current.url, has_page: true, active: true, ancestor: false,

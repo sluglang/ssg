@@ -2240,3 +2240,28 @@ HTTP download of both release assets passed `shasum -a 256 -c SHA256SUMS`.
 The downloaded archive fetched all seven clutches into an empty cache, then
 checked and served the site with `SLUG_OFFLINE=1`. The full website gate
 passed with the updated docs. GitHub publication has not run.
+
+## Slug language website trial
+
+The installed Slug 0.8.0 Markdown clutch's public operations each apply
+their own default budgets. `ssg.markup` now supplies shared application limits
+to every call. The Slug compiler rejected extending a typed `DocumentOptions`
+record with `maxOutputBytes`. A single structural `RenderOptions` record
+supplies the shared fields required by both APIs. The original 64 KiB file
+regression now checks the 1 MiB boundary. Focused checks cover larger highlighted
+pages and source-aware node, depth, and HTML output limits.
+
+The Slug checkout at `7f982e77` still references the missing
+`#repository-index-and-resolution` fragment in `docs/language/configuration.md`.
+SSG reported the source location with `SSG-LINK-005`. Updating that fragment to
+`#clutch-folders-and-resolution` in an exported scratch copy allowed all 282
+pages to build. The errors guide was 16,513 bytes with collapsed navigation and
+the search index was 1,069,603 bytes. The source-link smoke check accepted a
+regular file and rejected a symlink to it.
+
+With the existing release runner and cached clutches, `python3 scripts/verify-website.py`,
+`python3 tests/check-preview.py`, `python3 tests/check-watch.py`, and
+`sh scripts/prepare-release.sh` passed with `SLUG_OFFLINE=1`. Native watch ran
+outside the sandbox. The rebuilt clutch checked the same 282-page trial with
+`--source-url`; its checksum verified. The Slug checkout and hosted site were
+left untouched.

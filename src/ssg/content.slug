@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val strings = import("slug.string")
 val paths = import("ssg.paths")
 val configuration = import("ssg.config")
@@ -12,7 +13,7 @@ val {each, contains} = import("slug.std")
 export type Page = {
     source:str, origin:str, markdown:str, bodyLine:num, title:str, description:str,
     template:str, templateSource:str, section:str, order:num|nil, draft:bool, hidden:bool, tags:list<str>, aliases:list<str>,
-    metadata:map<str, any|nil>, route:str, url:str, canonical_url:str, output:str,
+    metadata:map<str, any|nil>, sourceLink:configuration.SourceLink|nil, landing:bool, route:str, url:str, canonical_url:str, output:str,
 }
 
 export val title = fn(source:str, markdownSource:str):str {
@@ -24,7 +25,8 @@ export val title = fn(source:str, markdownSource:str):str {
             val marker = trimmed[0:3]
             fence = if (fence == "") { marker } else if (fence == marker) { "" } else { fence }
         } else if (fence == "" && heading == nil && paths.starts(line, "# ")) {
-            heading = strings.trim(line[2:])
+            val plain = strings.trim(markup.toText(markup.parse(line)))
+            if (plain != "") { heading = plain }
         }
     })
     heading ?? paths.basename(source)[0:len(paths.basename(source)) - 3]
@@ -62,14 +64,15 @@ val stringList = fn(raw:map<str, any|nil>, key:str, source:str):list<str> {
     result
 }
 
-export val resolve = fn(document:frontmatter.SourceDocument, config:configuration.SiteConfig, inherited:sections.Defaults|nil = nil):Page {
+export val resolve = fn(document:frontmatter.SourceDocument, config:configuration.SiteConfig, inherited:sections.Defaults|nil = nil, sourceLink:configuration.SourceLink|nil = nil):Page {
     val raw = document.frontmatter
     val source = document.origin
     val reserved = ["source", "origin", "markdown", "bodyLine", "html", "has_canonical_url", "text", "code_blocks", "route", "output", "canonical_url", "metadata", "templateSource", "section"]
     each(reserved, fn(key:str) {
         if (raw[key] != nil) { diagnostic.content(source, key, "reserved for the generator") }
     })
-    val pageTitle = text(raw, "title", title(document.source, document.markdown), source)
+    val pageTitle = if (raw.title == nil) { markup.atSource(source, fn() { title(document.source, document.markdown) }) }
+        else { text(raw, "title", "", source) }
     if (strings.trim(pageTitle) == "") { diagnostic.content(source, "title", "must not be empty") }
     // Resolve the presentation fallback without replacing an explicitly empty value.
     val siteDescription:str = config.site.description
@@ -100,7 +103,11 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
     })
     // Explicit routes do not relax the publishable source filename policy.
     paths.urlPath(document.source)
-    val routing = if (raw.url == nil) { routes.infer(document.source, config.cleanUrls) }
+    val filename = paths.basename(document.source)
+    val readme = config.readmeIndex && filename == "README.md"
+    val landing = filename == "index.md" || readme
+    val routingSource = if (readme) { document.source[0:len(document.source) - len(filename)] + "index.md" } else { document.source }
+    val routing = if (raw.url == nil) { routes.infer(routingSource, config.cleanUrls) }
         else { routes.parse(text(raw, "url", "", source), source) }
     val siteUrl:str = config.site.url
     val basePath:str = config.site.base_path
@@ -109,7 +116,7 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
         title: pageTitle, description: description, template: template,
         templateSource: templateSource, section: sections.directory(document.source), order: order,
         draft: draft, hidden: hidden, tags: tags, aliases: aliases, metadata: metadata,
-        route: routing.route, url: urls.deploy(routing.route, basePath),
+        sourceLink: sourceLink, landing: landing, route: routing.route, url: urls.deploy(routing.route, basePath),
         canonical_url: urls.canonical(siteUrl, routing.route),
         output: routing.output,
     }

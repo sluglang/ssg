@@ -125,7 +125,7 @@ export val assetCollisionAndInputLimits = fn() {
     test.assertThrows(fn() { site.build(root) }, "ssg.validation")
     test.assertEqual(fs.stat(root + "/dist"), nil)
     fs.remove(root + "/assets/ssg.css")
-    io.write(root + "/index.md", "x" * 65537)
+    io.write(root + "/index.md", "x" * 1048577)
     test.assertThrows(fn() { site.build(root) }, "ssg.validation")
 }
 

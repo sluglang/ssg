@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val markdown = import("slug.text.markdown")
 val strings = import("slug.string")
 val paths = import("ssg.paths")
@@ -47,16 +48,52 @@ val safePath = fn(path:str, page:content.Page, url:str, span:markdown.Span|nil):
     })
 }
 
-val relativeSource = fn(path:str, page:content.Page, url:str, span:markdown.Span|nil):str {
+val relativeSource = fn(path:str, page:content.Page):str|nil {
     val parent = paths.parent(page.source)
     var parts:list<str> = if (parent == ".") { [] } else { strings.split(parent, "/") }
-    each(strings.split(path, "/"), fn(part:str) {
-        if (part == "..") {
-            if (len(parts) == 0) { fail(page, url, span, "SSG-LINK-001", "local link escapes the content root") }
-            parts = parts[0:len(parts) - 1]
-        } else if (part != "." && part != "") { parts = parts :+ part }
-    })
-    strings.join(parts, "/")
+    val walk = fn(rest:list<str>):str|nil {
+        match rest {
+            [] => strings.join(parts, "/")
+            [part, ...tail] => {
+                if (part == "..") {
+                    if (len(parts) == 0) { return nil }
+                    parts = parts[0:len(parts) - 1]
+                } else if (part != "." && part != "") { parts = parts :+ part }
+                recur(tail)
+            }
+        }
+    }
+    walk(strings.split(path, "/"))
+}
+
+val repositoryLink = fn(target:Target, page:content.Page):str|nil {
+    val source = page.sourceLink
+    if (source == nil) { return nil }
+    var current = paths.parent(page.origin)
+    val walk = fn(parts:list<str>):str|nil {
+        match parts {
+            [] => {
+                val info = fs.stat(current)
+                if (info == nil || info.kind != "file") { return nil }
+                val offset = if (source.root == ".") { 0 } else if (source.root == "/") { 1 } else { len(source.root) + 1 }
+                source.url + paths.urlPath(current[offset:]) + target.suffix
+            }
+            [part, ...tail] => {
+                if (part == "..") {
+                    if (current == source.root) { return nil }
+                    current = paths.parent(current)
+                } else if (part != "" && part != ".") {
+                    current = fs.join([current, part])
+                    val info = fs.stat(current)
+                    if (info == nil || info.kind == "link" || (len(tail) != 0 && info.kind != "directory")) { return nil }
+                }
+                recur(tail)
+            }
+        }
+    }
+    io.safe(current)
+    if (!paths.inside(current, source.root)) { return nil }
+    walk(strings.split(target.path, "/"))
 }
 
 val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destinations:registry.Registry, image:bool, basePath:str):str {
@@ -70,22 +107,29 @@ val resolve = fn(url:str, span:markdown.Span|nil, page:content.Page, destination
         }
         return urls.deploy(target.path, basePath) + target.suffix
     }
+    val source = relativeSource(target.path, page)
+    if (source != nil) {
+        if (target.kind == "document" && !image) {
+            val route = destinations.bySource[source]
+            if (route != nil) { return urls.deploy(route.route, basePath) + target.suffix }
+        } else if (target.kind == "asset") {
+            val entry = destinations.byRoute["/" + source]
+            if (entry != nil && entry.kind == "asset") { return urls.deploy("/" + source, basePath) + target.suffix }
+        }
+    }
+    if (!image) {
+        val fallback = repositoryLink(target, page)
+        if (fallback != nil) { return fallback }
+    }
+    if (source == nil) { fail(page, url, span, "SSG-LINK-001", "local link escapes the content root") }
     if (target.kind == "document" && !image) {
-        val source = relativeSource(target.path, page, url, span)
-        val route = destinations.bySource[source]
-        if (route == nil) { fail(page, url, span, "SSG-LINK-002", "document target is missing or excluded: $source") }
-        return urls.deploy(route.route, basePath) + target.suffix
+        fail(page, url, span, "SSG-LINK-002", "document target is missing or excluded: $source")
     }
-    val source = relativeSource(target.path, page, url, span)
-    val entry = destinations.byRoute["/" + source]
-    if (entry == nil || entry.kind != "asset" || (target.kind == "document" && image)) {
-        fail(page, url, span, "SSG-LINK-003", "local asset is not published: $source")
-    }
-    urls.deploy("/" + source, basePath) + target.suffix
+    fail(page, url, span, "SSG-LINK-003", "local asset is missing, excluded, or reserved: $source")
 }
 
 export val rewrite = fn(document:markdown.Document, page:content.Page, destinations:registry.Registry, basePath:str = ""):markdown.Document {
-    markdown.transform(document, fn(node:markdown.Node):markdown.Node {
+    markup.transform(document, fn(node:markdown.Node):markdown.Node {
         match node {
             link:markdown.Node.Link => link + {url: resolve(link.url, link.span, page, destinations, false, basePath)}
             image:markdown.Node.Image => image + {url: resolve(image.url, image.span, page, destinations, true, basePath)}
@@ -103,9 +147,14 @@ export val assets = fn(document:markdown.Document, page:content.Page, root:str, 
         val target = classify(url)
         if (target.kind != "asset" && !(image && target.kind == "document")) { return nil }
         safePath(target.path, page, url, span)
-        val source = relativeSource(target.path, page, url, span)
+        val source = relativeSource(target.path, page)
+        if (source == nil) {
+            if (!image && page.sourceLink != nil) { return nil }
+            fail(page, url, span, "SSG-LINK-001", "local link escapes the content root")
+        }
         val reserved = ["section.toml", "slug.toml", "project.toml"]
         if (!contains(files, source) || paths.ends(source, ".md") || contains(reserved, paths.basename(source))) {
+            if (!image && page.sourceLink != nil) { return nil }
             fail(page, url, span, "SSG-LINK-003", "local asset is missing, excluded, or reserved: $source")
         }
         val origin = origins[source] ?? fs.join([root, source])
@@ -116,7 +165,7 @@ export val assets = fn(document:markdown.Document, page:content.Page, root:str, 
         found = found + {[source]: {source: origin, output: source}}
         nil
     }
-    markdown.transform(document, fn(node:markdown.Node):markdown.Node {
+    markup.transform(document, fn(node:markdown.Node):markdown.Node {
         match node {
             link:markdown.Node.Link => collect(link.url, link.span, false)
             image:markdown.Node.Image => collect(image.url, image.span, true)

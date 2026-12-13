@@ -56,6 +56,37 @@ tree. Use ../index.md to reach the site's primary landing page from docs/.
 Links referring to physical checkout paths are not rewritten into unrelated
 mounts; use their logical names or an external repository URL.
 
+### Link to unpublished repository files
+
+Configure `source_root` and `source_url` on a mount to let ordinary relative
+Markdown links fall back to the repository when they have no published target.
+The primary content tree accepts the same fields directly under `[content]`.
+
+```toml
+[content]
+readme_index = true
+mounts = [
+    { path = "../docs/language", prefix = "docs/language", source_root = "..", source_url = "https://github.com/sluglang/slug-rs/blob/v0.8.0/" },
+]
+```
+
+`source_root` resolves from the project directory and must contain the selected
+content directory. SSG resolves fallback targets from the linking file's physical
+location. It checks that the target is a regular file under the root, then appends
+its root-relative path to the HTTP(S) URL, preserving the query and fragment.
+Excluded files can be linked this way. They stay out of the generated site.
+Missing files, paths outside the root, and symlink targets still fail. Images and
+site-root links use the published namespace only. SSG does not fetch the URL.
+
+Use `--source-url <url>` to override the URL for every configured source root.
+You can omit `source_url` for roots whose URL is supplied by the CLI. This lets
+a release build provide a tag without editing the site configuration.
+
+`[content].readme_index = true` gives `README.md` the directory route and
+navigation behavior of `index.md` across the site, including mounted pages.
+Keep links and menu entries pointing to `README.md`. A directory with both
+landing files fails, including when they come from different sources.
+
 Frontmatter, section metadata/defaults, menus, navigation, TOCs, search, and
 sitemaps use the same pipeline for local and mounted pages. Physical filenames
 remain available as diagnostic origins. Content-local assets are read from

@@ -5,7 +5,7 @@ val io = import("ssg.io")
 val configuration = import("ssg.config")
 val {each, any, filter} = import("slug.std")
 
-export type Inventory = {files:list<str>, directories:list<str>, origins:map<str, str>}
+export type Inventory = {files:list<str>, directories:list<str>, origins:map<str, str>, sourceLinks:map<str, configuration.SourceLink>}
 
 export val selected = fn(path:str, mount:configuration.Mount):bool {
     val matches = fn(selector:str):bool { path == selector || paths.starts(path, selector + "/") }
@@ -16,6 +16,7 @@ export val selected = fn(path:str, mount:configuration.Mount):bool {
 // names. Keep physical origins separate from the logical source namespace.
 export val scan = fn(config:configuration.SiteConfig):Inventory {
     var origins:map<str, str> = {}
+    var sourceLinks:map<str, configuration.SourceLink> = {}
     var entries:map<str, {path:str, kind:str, origin:str}> = {}
     var directories:map<str, bool> = {"": true}
     val add = fn(path:str, kind:str, origin:str):nil {
@@ -41,7 +42,7 @@ export val scan = fn(config:configuration.SiteConfig):Inventory {
             }
         })
     }
-    val merge = fn(root:str, prefix:str, tree:io.Tree):nil {
+    val merge = fn(root:str, prefix:str, tree:io.Tree, sourceLink:configuration.SourceLink|nil):nil {
         each(tree.directories, fn(folder:str) {
             val logical = strings.join(filter([prefix, folder], fn(part:str):bool { part != "" }), "/")
             if (logical != "") { folders(logical, fs.join([root, folder])) }
@@ -52,15 +53,16 @@ export val scan = fn(config:configuration.SiteConfig):Inventory {
             val parent = paths.parent(logical)
             if (parent != ".") { folders(parent, origin) }
             add(logical, "file", origin)
+            if (sourceLink != nil) { sourceLinks = sourceLinks + {[logical]: sourceLink} }
         })
     }
-    merge(config.content, "", io.scan(config.content, config.excluded))
+    merge(config.content, "", io.scan(config.content, config.excluded), config.sourceLink)
     each(config.mounts, fn(mount:configuration.Mount) {
         val tree = io.scan(mount.root, mount.exclude)
         merge(mount.root, mount.prefix, {
             files: filter(tree.files, fn(file:str):bool { selected(file, mount) }),
             directories: filter(tree.directories, fn(folder:str):bool { selected(folder, mount) }),
-        })
+        }, mount.sourceLink)
     })
-    {files: strings.sort(keys(origins)), directories: strings.sort(keys(directories)), origins: origins}
+    {files: strings.sort(keys(origins)), directories: strings.sort(keys(directories)), origins: origins, sourceLinks: sourceLinks}
 }

@@ -1,0 +1,107 @@
+val fs = import("slug.io.fs")
+val test = import("slug.test")
+val md = import("slug.text.markdown")
+val markup = import("ssg.markup")
+val site = import("ssg.site")
+val io = import("ssg.io")
+val cli = import("ssg.cli")
+val {each, map, range} = import("slug.std")
+val {temporaryProject, find} = import("support")
+
+@test
+export val largeHighlightedPageBuildsWithLinksAndHeadingIds = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/site.toml", "[markdown]\nhighlight=true\n[features]\nsearch=true\n")
+    val paragraph = "Documentation body. " * 32 + "\n\n"
+    io.write(root + "/index.md", "# A `plain` title\n\n[Read](guide.md#steps)\n\n```slug\nval answer = 42\n```\n\n" + paragraph * 160)
+    io.write(root + "/guide.md", "# Guide\n\n## Steps")
+    site.build(root)
+    val html = io.text(root + "/dist/guide/index.html")
+    test.assertTrue(find(html, ">A plain title</a>") != nil)
+    val page = io.read(root + "/dist/index.html", markup.maxBytes)
+    val strings = import("slug.string")
+    val text = strings.fromBytes(page)
+    test.assertTrue(find(text, 'href="/guide/#steps"') != nil)
+    test.assertTrue(find(text, 'class="language-slug"') != nil)
+    test.assertTrue(find(text, 'id="a-plain-title"') != nil)
+}
+
+@test
+export val markdownLimitsNameTheirPhysicalSource = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val source = root + "/index.md"
+    val expect = fn(work:fn<any|nil>):nil {
+        match test.assertThrows(work, "markdown.limit") {
+            {code: "SSG-MARKDOWN-001", msg: message:str, data: {source: path}} => {
+                test.assertEqual(path, source)
+                test.assertTrue(find(message, source) != nil)
+            }
+            _ => test.fail("expected a source-aware Markdown limit")
+        }
+    }
+    io.write(source, "> " * 40 + "Too deep")
+    expect(fn() { site.build(root) })
+    io.write(source, ("&" * 1000 + "\n\n") * 220)
+    expect(fn() { site.build(root) })
+    val node = md.Node.Paragraph {children: []}
+    val document = md.Document {children: map(range(262145), fn(_:num):md.Node { node })}
+    expect(fn() { markup.atSource(source, fn() { markup.toText(document) }) })
+    test.assertEqual(fs.stat(root + "/dist"), nil)
+}
+
+@test
+export val sourceFallbackLinksOnlyToContainedExistingFiles = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val project = root + "/site"
+    io.write(project + "/site.toml", "[content]\nsource_root='..'\nsource_url='https://example.com/old/'\nmounts=[{path='../repo/docs',prefix='docs',exclude=['internal'],source_root='../repo',source_url='https://example.com/old/'}]\n")
+    io.write(project + "/content/index.md", "# Home\n\n[Local source](../../local.txt) [Published](docs/start.md)")
+    io.write(root + "/local.txt", "local non-page")
+    io.write(root + "/repo/docs/start.md", "# Start\n\n[External](../lib/file.rs?view=1#L2) [Excluded](internal/note.md) [Published](other.md) [Asset](diagram.svg)")
+    io.write(root + "/repo/docs/other.md", "# Other")
+    io.write(root + "/repo/docs/diagram.svg", "<svg></svg>")
+    io.write(root + "/repo/lib/file.rs", "source")
+    io.write(root + "/repo/docs/internal/note.md", "+++\nbad frontmatter")
+    val options = cli.parse(["build", "--source-url", "https://example.com/tag/v0.8.0"]).overrides
+    site.build(project, options)
+    val html = io.text(project + "/dist/docs/start/index.html")
+    each(["https://example.com/tag/v0.8.0/lib/file.rs?view=1#L2",
+        "https://example.com/tag/v0.8.0/docs/internal/note.md", "/docs/other/", "/docs/diagram.svg"], fn(url:str) {
+        test.assertTrue(find(html, 'href="' + url + '"') != nil, url)
+    })
+    test.assertTrue(find(io.text(project + "/dist/index.html"), 'href="https://example.com/tag/v0.8.0/local.txt"') != nil)
+    test.assertEqual(fs.stat(project + "/dist/docs/internal"), nil)
+    test.assertEqual(fs.stat(project + "/dist/lib"), nil)
+    each(["[Missing](../missing.md)", "[Outside](../../local.txt)", "![Image](../lib/file.rs)"], fn(link:str) {
+        io.write(root + "/repo/docs/start.md", "# Start\n\n$link")
+        test.assertThrows(fn() { site.build(project, options) }, "ssg.link")
+        test.assertEqual(io.text(project + "/dist/docs/start/index.html"), html)
+    })
+}
+
+@test
+export val readmeLandingAndCollapsedSidebarFollowSourceSections = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/site.toml", "[content]\nreadme_index=true\n[build]\ncollapse_navigation=true\n")
+    io.write(root + "/content/index.md", "# Home\n\n[Visit](guide/README.md)")
+    io.write(root + "/content/guide/README.md", "# The `Guide`")
+    io.write(root + "/content/guide/start.md", "# Start")
+    io.write(root + "/content/decisions/README.md", "# Decisions")
+    io.write(root + "/content/decisions/record.md", "# A decision")
+    io.write(root + "/content/notes/note.md", "# A note")
+    site.build(root)
+    val home = io.text(root + "/dist/index.html")
+    val guide = io.text(root + "/dist/guide/index.html")
+    test.assertTrue(find(home, 'href="/guide/"') != nil)
+    test.assertTrue(find(home, 'href="/guide/start/"') == nil)
+    test.assertTrue(find(guide, 'href="/guide/start/"') != nil)
+    test.assertTrue(find(guide, 'href="/decisions/"') != nil)
+    test.assertTrue(find(guide, 'href="/decisions/record/"') == nil)
+    test.assertTrue(find(guide, '<details><summary>notes</summary>') != nil)
+    test.assertEqual(fs.stat(root + "/dist/guide/README"), nil)
+    io.write(root + "/content/guide/index.md", "# Other landing")
+    test.assertThrows(fn() { site.build(root) }, "ssg.content")
+}

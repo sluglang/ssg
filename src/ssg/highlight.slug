@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val md = import("slug.text.markdown")
 val strings = import("slug.string")
 val mustache = import("slug.text.mustache")
@@ -90,10 +91,10 @@ export val code = fn(source:str):str {
 // Delegate ordinary leaves to the public safe renderer. Only structural block
 // containers are composed here so code blocks can be rendered without HTML edits.
 export val render = fn(document:md.Document, enabled:bool = false):str {
-    val ordinary = md.render(document)
+    val ordinary = markup.render(document)
     if (!enabled) { return ordinary }
     var hasSlug = false
-    md.transform(document, fn(node:md.Node):md.Node {
+    markup.transform(document, fn(node:md.Node):md.Node {
         match node { c:md.Node.CodeBlock => { if (inspection.language(c.info) == "slug") { hasSlug = true } }; _ => nil }
         node
     })
@@ -115,7 +116,7 @@ export val render = fn(document:md.Document, enabled:bool = false):str {
                 c:md.Node.CodeBlock => {
                     cr()
                     if (inspection.language(c.info) == "slug") { emit('<pre><code class="language-slug">' + code(c.text) + "</code></pre>\n") }
-                    else { emit(md.render(md.Document {children: [c]})) }
+                    else { emit(markup.render(md.Document {children: [c]})) }
                 }
                 quote:md.Node.BlockQuote => {
                     cr(); emit("<blockquote>\n"); blocks(quote.children, false); cr(); emit("</blockquote>\n")
@@ -130,10 +131,10 @@ export val render = fn(document:md.Document, enabled:bool = false):str {
                 }
                 item:md.Node.Item => { cr(); emit("<li>"); blocks(item.children, tight); emit("</li>\n") }
                 p:md.Node.Paragraph => {
-                    val html = md.render(md.Document {children: [p]})
+                    val html = markup.render(md.Document {children: [p]})
                     if (tight) { emit(html[3:len(html) - 5]) } else { cr(); emit(html) }
                 }
-                _ => { cr(); emit(md.render(md.Document {children: [node]})) }
+                _ => { cr(); emit(markup.render(md.Document {children: [node]})) }
             }
         })
     }

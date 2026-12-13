@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val markdown = import("slug.text.markdown")
 val mustache = import("slug.text.mustache")
 val content = import("ssg.content")
@@ -16,12 +17,14 @@ val {each} = import("slug.std")
 export val stylesheet:str = resources.stylesheet
 export val title = fn(source:str, markdownSource:str):str { content.title(source, markdownSource) }
 
-val navigationHtml = fn(nodes:list<navigation.Node>):str {
+val navigationHtml = fn(nodes:list<navigation.Node>, collapse:bool):str {
     if (len(nodes) == 0) { return "" }
     var html = ""
     each(nodes, fn(node:navigation.Node) {
-        val children = navigationHtml(node.children)
-        val item = mustache.render(resources.navigationItem, {
+        val collapsed = collapse && node.kind == "section" && !node.active && !node.ancestor
+        val children = if (collapsed && node.has_page) { "" } else { navigationHtml(node.children, collapse) }
+        val template = if (collapsed && !node.has_page) { resources.navigationDetails } else { resources.navigationItem }
+        val item = mustache.render(template, {
             title: node.title, url: node.url, has_page: node.has_page,
             active: node.active, ancestor: node.ancestor, children_html: children,
         })
@@ -44,16 +47,16 @@ export type Context = {
     has_main_menu:bool, has_footer_menu:bool,
 }
 
-export val context = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):Context {
-    val prepared = outline ?? headings.prepare(parsed ?? markdown.parse(document.markdown))
+export val context = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false, collapseNavigation:bool = false):Context {
+    val prepared = outline ?? markup.atSource(document.origin, fn() { headings.prepare(parsed ?? markup.parse(document.markdown)) })
     val presented = if (outline == nil) { prepared.document } else { parsed ?? prepared.document }
-    val extracted = inspected ?? inspection.inspect(presented, document)
+    val extracted = inspected ?? markup.atSource(document.origin, fn() { inspection.inspect(presented, document) })
     val basePath = metadata.base_path
     val searchUrl = if (searchEnabled) { urls.deploy("/search.json", basePath) } else { "" }
     val scriptUrl = if (searchEnabled) { urls.deploy("/assets/ssg-search.js", basePath) } else { "" }
     val searchHtml = if (searchEnabled) { mustache.render(resources.searchForm, {index_url: searchUrl, script_url: scriptUrl}) } else { "" }
     val related = navigation.context(tree, document)
-    val navHtml = navigationHtml(related.navigation)
+    val navHtml = navigationHtml(related.navigation, collapseNavigation)
     val contextualMenus = menus.context(menuSet, document.source, document.url)
     {
         navigation: related.navigation, breadcrumbs: related.breadcrumbs,
@@ -64,7 +67,7 @@ export val context = fn(document:content.Page, metadata:config.SiteMetadata, tre
             route: document.route, url: document.url, canonical_url: document.canonical_url, has_canonical_url: document.canonical_url != "",
             template: document.template, order: document.order, draft: document.draft,
             hidden: document.hidden, tags: document.tags, metadata: document.metadata,
-            html: highlight.render(presented, highlighted),
+            html: markup.atSource(document.origin, fn() { highlight.render(presented, highlighted) }),
             text: extracted.text, code_blocks: extracted.code_blocks,
         },
         navigation_html: navHtml, search_enabled: searchEnabled, search_url: searchUrl,
@@ -76,6 +79,6 @@ export val context = fn(document:content.Page, metadata:config.SiteMetadata, tre
     }
 }
 
-export val page = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, catalog:templates.Catalog, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false):str {
-    templates.render(catalog, document.template, context(document, metadata, tree, menuSet, dataValues, parsed, outline, inspected, highlighted, searchEnabled))
+export val page = fn(document:content.Page, metadata:config.SiteMetadata, tree:navigation.Tree, catalog:templates.Catalog, menuSet:menus.Resolved = {}, dataValues:data.Values = {}, parsed:markdown.Document|nil = nil, outline:headings.Prepared|nil = nil, inspected:inspection.Inspection|nil = nil, highlighted:bool = false, searchEnabled:bool = false, collapseNavigation:bool = false):str {
+    templates.render(catalog, document.template, context(document, metadata, tree, menuSet, dataValues, parsed, outline, inspected, highlighted, searchEnabled, collapseNavigation))
 }

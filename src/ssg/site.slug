@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val fs = import("slug.io.fs")
 val strings = import("slug.string")
 val paths = import("ssg.paths")
@@ -48,9 +49,18 @@ export val discover = fn(config:configuration.SiteConfig):SiteModel {
                 value:str => value
                 nil => throw Error {type: "ssg.content", msg: "missing physical source for $source"}
             }
-            val document = frontmatter.parse(source, io.text(origin), origin)
+            if (config.readmeIndex && paths.basename(source) == "README.md") {
+                val index = source[0:len(source) - len("README.md")] + "index.md"
+                val other = tree.origins[index]
+                if (other != nil) {
+                    throw Error {type: "ssg.content", code: "SSG-CONTENT-003",
+                        msg: "$origin: README.md and index.md both define the same section ($other)",
+                        data: {source: origin, related_source: other}}
+                }
+            }
+            val document = frontmatter.parse(source, strings.fromBytes(io.read(origin, markup.maxBytes)), origin)
             // Parse and validate metadata even for excluded drafts.
-            val page = content.resolve(document, config, sections.defaults(sectionList, source, config))
+            val page = content.resolve(document, config, sections.defaults(sectionList, source, config), tree.sourceLinks[source])
             if (!page.draft || config.drafts) { pages = pages :+ page }
         }
     })
@@ -116,12 +126,13 @@ export val plan = fn(model:SiteModel):Plan {
     var outlines:map<str, headings.Prepared> = {}
     var anchors:headings.Catalog = {}
     each(model.pages, fn(page:content.Page) {
-        val outline = headings.prepare(markdown.parse(page.markdown), config.headingIds)
+        val outline = markup.atSource(page.origin, fn() { headings.prepare(markup.parse(page.markdown), config.headingIds) })
         val document = outline.document
         outlines = outlines + {[page.source]: outline}
         anchors = anchors + {[page.url]: outline.ids}
         parsed = parsed + {[page.source]: document}
-        each(links.assets(document, page, config.content, model.files, model.origins), fn(asset:registry.Asset) {
+        val localAssets = markup.atSource(page.origin, fn() { links.assets(document, page, config.content, model.files, model.origins) })
+        each(localAssets, fn(asset:registry.Asset) {
             // A configured global root can share an identical source/destination.
             var duplicate = false
             each(assets, fn(previous:registry.Asset) {
@@ -156,10 +167,13 @@ export val plan = fn(model:SiteModel):Plan {
     var analyses:map<str, inspection.Inspection> = {}
     var documents:map<str, markdown.Document> = {}
     each(model.pages, fn(page:content.Page) {
-        val document = parsed[page.source] ?? markdown.parse(page.markdown)
-        val rewritten = links.rewrite(document, page, routeRegistry, basePath)
-        if (config.headingIds) { headings.validate(rewritten, page, anchors) }
-        val extracted = inspection.inspect(rewritten, page)
+        val rewritten = markup.atSource(page.origin, fn() {
+            val document = parsed[page.source] ?? markup.parse(page.markdown)
+            val result = links.rewrite(document, page, routeRegistry, basePath)
+            if (config.headingIds) { headings.validate(result, page, anchors) }
+            result
+        })
+        val extracted = markup.atSource(page.origin, fn() { inspection.inspect(rewritten, page) })
         analyses = analyses + {[page.source]: extracted}
         documents = documents + {[page.source]: rewritten}
     })
@@ -177,7 +191,7 @@ export val plan = fn(model:SiteModel):Plan {
         entries = entries :+ {path: asset.output, content: bytes, source: asset.source}
     })
     each(model.pages, fn(page:content.Page) {
-        entries = entries :+ {path: page.output, content: render.page(page, config.site, navigationTree, catalog, menuSet, dataValues, documents[page.source], outlines[page.source], analyses[page.source], config.highlight, config.search), source: page.origin}
+        entries = entries :+ {path: page.output, content: render.page(page, config.site, navigationTree, catalog, menuSet, dataValues, documents[page.source], outlines[page.source], analyses[page.source], config.highlight, config.search, config.collapseNavigation), source: page.origin}
     })
     entries = entries + [
         {path: "assets/ssg.css", content: render.stylesheet, source: "<built-in stylesheet>"},

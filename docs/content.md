@@ -26,7 +26,9 @@ The opening delimiter must be the first line, after an optional UTF-8 BOM.
 LF and CRLF line endings are supported. Delimiters cannot be indented or
 have trailing spaces. A delimiter later in ordinary Markdown does not start
 frontmatter. Empty frontmatter and an empty Markdown body are allowed.
-The file limit remains 64 KiB, including frontmatter.
+Markdown files can be up to 1 MiB, including frontmatter. SSG limits each
+Markdown tree to 262,144 nodes and 32 levels of nesting, and rendered Markdown
+to 1 MiB. Limit errors name the source file.
 
 The first closing delimiter ends the header. The header is parsed with the
 installed TOML parser; it has the same documented subset restrictions as

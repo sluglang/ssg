@@ -3,7 +3,8 @@
 Navigation follows content directories, independently of explicit public route
 overrides. Root pages and child sections are siblings. A nonroot index.md is
 represented once by its section node rather than duplicated among its children.
-The root index remains a normal Home-style page entry.
+The root index remains a normal Home-style page entry. With
+`[content].readme_index = true`, an authored `README.md` can be the landing page.
 
 A section with a visible landing page links to that page's resolved URL. A
 section without one is a label with has_page=false and an empty URL. It can
@@ -38,6 +39,11 @@ and URLs are escaped through Mustache; unlinked sections use spans. The built-in
 layout uses this menu, breadcrumbs, and sequence links. Custom layouts can
 insert navigation_html or render navigation nodes directly. Empty URL strings
 are truthy in Mustache, so link markup must use has_page.
+
+Set `[build].collapse_navigation = true` to expand the current page's section
+and its ancestor sections in `navigation_html`. Other sections appear as landing
+page links or as closed disclosure elements when they have no landing page.
+Templates that render the structured `navigation` tree still receive all nodes.
 
 ## Breadcrumbs and page sequence
 

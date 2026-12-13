@@ -30,6 +30,8 @@ export val defaultTemplate:str = '<!DOCTYPE html>
 export val navigationItem:str = '<li class="nav-item{{#active}} active{{/active}}{{#ancestor}} ancestor{{/ancestor}}">{{#has_page}}<a href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{title}}</a>{{/has_page}}{{^has_page}}<span>{{title}}</span>{{/has_page}}{{{children_html}}}</li>'
 
 
+export val navigationDetails:str = '<li class="nav-item"><details><summary>{{title}}</summary>{{{children_html}}}</details></li>'
+
 export val searchForm:str = '<section class="site-search" aria-label="Site search">
 <form data-ssg-search data-index="{{index_url}}">
 <label>Search documentation <input name="q" type="search" maxlength="200" autocomplete="off"></label>

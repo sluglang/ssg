@@ -12,6 +12,7 @@ Use the downloaded .clutch archive as <app>, or . from the SSG checkout.
   --project <directory>   Project directory (default: .)
   --config <file>         Project-relative TOML file (default: site.toml)
   --output <directory>    Project-relative output override (default: dist)
+  --source-url <url>      Override the configured source-link base URLs
   --drafts                Include draft pages in this build
   --strict                Reject unknown configuration properties (default)
   --no-strict             Warn about unknown properties
@@ -65,7 +66,7 @@ export val parse = fn(args:list<str>):Options {
         } else if (option == "--strict" || option == "--no-strict") {
             overrides = overrides + {strict: option == "--strict"}
             recur(i + 1)
-        } else if (option == "--project" || option == "--config" || option == "--output" || option == "--port" || option == "--theme") {
+        } else if (option == "--project" || option == "--config" || option == "--output" || option == "--source-url" || option == "--port" || option == "--theme") {
             if (i + 1 == len(args) || paths.starts(args[i + 1], "--") || args[i + 1] == "") {
                 paths.fail("expected a value after $option")
             }
@@ -87,6 +88,7 @@ export val parse = fn(args:list<str>):Options {
             }
             else if (option == "--project") { project = value }
             else if (option == "--config") { overrides = overrides + {config: value} }
+            else if (option == "--source-url") { overrides = overrides + {source_url: value} }
             else { overrides = overrides + {output: value} }
             recur(i + 2)
         } else { paths.fail("unknown option: $option (use --help)") }

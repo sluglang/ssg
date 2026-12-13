@@ -42,6 +42,9 @@ sitemap = false
 | build.strict | true | Reject unknown generator properties |
 | build.clean_urls | true | Directory routes; false uses .html for non-index pages |
 | build.drafts | false | Include draft HTML |
+| build.collapse_navigation | false | Expand the current section and its ancestors in the generated sidebar |
+| content.readme_index | false | Use `README.md` as a directory landing page |
+| content.source_root / content.source_url | Unset | Resolve unpublished relative links to their repository files |
 | defaults.template | default | Inherited template selection |
 | markdown.heading_ids | true | IDs, TOCs, and page-fragment checks |
 | markdown.highlight | false | Slug code colors |
@@ -56,11 +59,14 @@ Configured filesystem paths are project-relative and use POSIX semantics. Output
 
 The installed TOML parser does not support arrays-of-tables, floats, dates, or multiline strings. Use arrays of inline tables for menus and record lists.
 
+`source_root` and `source_url` also work on individual mounts. See [content mounts](../docs/mounts.md#link-to-unpublished-repository-files) for the URL override and path rules.
+
 ## Current limits
 
 | Input or operation | Limit |
 |---|---|
-| Markdown document | 64 KiB |
+| Markdown file, including frontmatter | 1 MiB |
+| Markdown tree and rendered body | 262,144 nodes, 32 levels, 1 MiB HTML |
 | Copied asset | 8 MiB per file |
 | Data catalog | 128 files, 64 KiB each, 1 MiB aggregate |
 | Data namespace / value nesting | 32 components / 64 container levels |

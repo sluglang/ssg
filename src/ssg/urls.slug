@@ -7,9 +7,9 @@ export type Deployment = {origin:str, base_path:str}
 
 // This deliberately retains the existing limited ASCII authority policy; it
 // does not implement a general URL parser, IDNA, credentials, or URL decoding.
-export val parse = fn(url:str, source:str):Deployment {
+export val parse = fn(url:str, source:str, property:str = "site.url"):Deployment {
     if (url == "") { return {origin: "", base_path: ""} }
-    val fail = fn(message:str) { diagnostics.config(source, "site.url", message) }
+    val fail = fn(message:str) { diagnostics.config(source, property, message) }
     val parts = strings.split(url, "://")
     if (len(parts) != 2 || (parts[0] != "https" && parts[0] != "http")) { fail("expected an absolute http(s) URL") }
     val segments = strings.split(parts[1], "/")

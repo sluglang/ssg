@@ -1,3 +1,4 @@
+val markup = import("ssg.markup")
 val md = import("slug.text.markdown")
 val strings = import("slug.string")
 val content = import("ssg.content")
@@ -16,7 +17,7 @@ export val language = fn(info:str):str {
 export val inspect = fn(document:md.Document, page:content.Page):Inspection {
     var blocks:list<Code> = []
     var titles:list<str> = []
-    md.transform(document, fn(node:md.Node):md.Node {
+    markup.transform(document, fn(node:md.Node):md.Node {
         match node {
             code:md.Node.CodeBlock => {
                 val line = page.bodyLine + (if (code.span == nil) { 0 } else { code.span.start.line - 1 })
@@ -24,11 +25,11 @@ export val inspect = fn(document:md.Document, page:content.Page):Inspection {
                 blocks = blocks :+ {text: code.text, info: code.info, language: language(code.info), span: code.span, line: line, column: column}
             }
             heading:md.Node.Heading => {
-                titles = titles :+ md.toText(md.Document {children: [md.Node.Paragraph {children: heading.children}]})
+                titles = titles :+ markup.toText(md.Document {children: [md.Node.Paragraph {children: heading.children}]})
             }
             _ => nil
         }
         node
     })
-    {text: md.toText(document), headings: titles, code_blocks: blocks}
+    {text: markup.toText(document), headings: titles, code_blocks: blocks}
 }

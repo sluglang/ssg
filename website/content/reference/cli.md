@@ -29,6 +29,7 @@ Set `SSG_ARCHIVE` to the downloaded clutch as shown in [Getting started](../gett
 | --project directory | Project root; defaults to the working directory |
 | --config file | Project-relative TOML file; defaults to site.toml |
 | --output directory | Project-relative output override |
+| --source-url URL | Override the repository URL for configured content source roots |
 | --drafts | Include draft HTML for this build |
 | --strict | Reject unknown generator properties |
 | --no-strict | Warn about unknown properties |

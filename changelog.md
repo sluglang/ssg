@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Accept Markdown files up to 1 MiB and report Markdown limits against the
+  source file. Infer page titles from plain heading text.
+- Add repository source-link fallback and `--source-url` for unpublished files.
+- Add opt-in README landing pages and collapsed sidebar navigation.
+
 - Prepare the runnable SSG clutch release and document download, checksum
   verification, and checkout-free use.
 

@@ -110,6 +110,12 @@ are exact file/directory paths; see [content mounts](mounts.md) for selection,
 link resolution, collision handling, and watch behavior. Mounts are explicit
 read-only inputs and cannot overlap publication/staging/backup locations.
 
+`[content].readme_index` defaults to false. Enable it to route directory
+`README.md` files as landing pages. `[content]` and individual mounts accept
+`source_root` and `source_url` for [repository link fallback](mounts.md#link-to-unpublished-repository-files).
+`[build].collapse_navigation` defaults to false. Enable it to expand only the
+current branch of the generated navigation, with other sections still reachable.
+
 Output, staging, and backup locations must not overlap content, assets,
 templates, data, the selected theme, or the selected configuration file. In project-root
 content mode, output and its staging/backup directories are explicitly
