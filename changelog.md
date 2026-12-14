@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-14
+
+- Require Slug v0.9.0, and pin its clutches. SSG now runs on Linux arm64.
+
 - End each page with a "Slug powered" badge linking to sluglang.org, in the
   built-in template and the `slug-docs` theme. Turn it off with
   `powered_by = false` under `[features]`. A custom layout shows it with

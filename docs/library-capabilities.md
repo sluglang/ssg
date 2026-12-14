@@ -1,6 +1,6 @@
 # Installed library audit
 
-The application targets the APIs in Slug 0.8.0. Its `project.toml` pins the
+The application targets the APIs in Slug 0.9.0. Its `project.toml` pins the
 clutches that provide those APIs. The migration uses typed contracts
 for filesystem data, Markdown trees, Mustache templates, and HTTP preview
 callbacks. The older version and revision references below record earlier audits.
@@ -15,7 +15,7 @@ previously documented cwd/realpath limitations. No library defect was observed.
 Audited against the configured release runner at
 `$SLUG_HOME/target/release/slug`; source checkout revision
 `b2f13fd4f496745cefdee757c5c23389a22becd3`.
-The runner reports `slug-vm 0.1.0 (full build)`.
+The runner reports `slug-vm 0.9.0`.
 The copied language guide records an older baseline. Source revision alone
 does not establish the binary build revision; runnable contract tests verify
 the capabilities used here.

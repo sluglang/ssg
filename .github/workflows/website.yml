@@ -42,10 +42,10 @@ jobs:
           node-version: '22'
       - name: Install the pinned complete Slug release
         run: |
-          release_archive="$RUNNER_TEMP/slug-0.8.0-linux-x86_64.tar.gz"
-          release_home="$RUNNER_TEMP/slug-0.8.0-linux-x86_64"
-          curl --fail --location --retry 3 --output "$release_archive" https://github.com/sluglang/slug-rs/releases/download/v0.8.0/slug-0.8.0-linux-x86_64.tar.gz
-          printf '%s  %s\n' 'ee047fe421bdfc2355ed9f9ddde5379fbc6fef1e08c429337bc2a614df468bda' "$release_archive" | sha256sum --check --strict
+          release_archive="$RUNNER_TEMP/slug-0.9.0-linux-x86_64.tar.gz"
+          release_home="$RUNNER_TEMP/slug-0.9.0-linux-x86_64"
+          curl --fail --location --retry 3 --output "$release_archive" https://github.com/sluglang/slug-rs/releases/download/v0.9.0/slug-0.9.0-linux-x86_64.tar.gz
+          printf '%s  %s\n' '9cdeed3cd92c79891ed9acbc44dc2cc5c50033a65b796601133bb49e13eeed9f' "$release_archive" | sha256sum --check --strict
           tar -xzf "$release_archive" -C "$RUNNER_TEMP"
           test -x "$release_home/bin/slug"
           printf 'SLUG_HOME=%s\n' "$release_home" >> "$GITHUB_ENV"
