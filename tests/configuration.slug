@@ -308,3 +308,15 @@ export val invalidConfigPreservesPublishedSite = fn() {
     test.assertThrows(fn() { site.build(root) }, "ssg.validation")
     test.assertEqual(io.text(root + "/other/keep.txt"), "unowned")
 }
+
+@test
+export val poweredByBadgeUnlessTurnedOff = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/index.md", "# Home")
+    site.build(root)
+    test.assertTrue(find(io.text(root + "/dist/index.html"), 'class="powered-by" href="https://sluglang.org/"') != nil)
+    io.write(root + "/site.toml", "[features]\npowered_by = false\n")
+    site.build(root)
+    test.assertEqual(find(io.text(root + "/dist/index.html"), "powered-by\" href"), nil)
+}

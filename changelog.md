@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- End each page with a "Slug powered" badge linking to sluglang.org, in the
+  built-in template and the `slug-docs` theme. Turn it off with
+  `powered_by = false` under `[features]`. A custom layout shows it with
+  `{{{powered_by_html}}}`.
+
 ## 0.1.0 - 2026-12-13
 
 - Focus search with `/`, move through results with the arrow keys, and follow

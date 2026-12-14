@@ -50,6 +50,7 @@ sitemap = false
 | markdown.highlight | false | Slug code colors |
 | features.search | false | Static search index/client |
 | features.sitemap | false | Canonical sitemap; requires site.url |
+| features.powered_by | true | "Slug powered" badge at the foot of each page |
 
 `site.base_path` is derived and cannot be supplied. Additional site metadata is preserved. Known types remain checked in non-strict mode; unknown keys warn when strict mode is false.
 
