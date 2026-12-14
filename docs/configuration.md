@@ -60,6 +60,7 @@ template = "default"
 | markdown.heading_ids | true | Generate heading IDs/TOCs and validate page fragments; false disables all three. |
 | features.search | false | Generate search.json, the browser client, and default search form. |
 | features.sitemap | false | Generate sitemap.xml; requires site.url. |
+| features.powered_by | true | End each page with a "Slug powered" badge linking to sluglang.org. |
 | defaults.template | default | Validated short name inherited by sections/pages; loads name.mustache, with a built-in fallback for missing default. |
 
 All known fields are type-checked even in non-strict mode. Arbitrary site

@@ -18,7 +18,7 @@ export type SiteConfig = {
     mounts:list<Mount>, sourceLink:SourceLink|nil, readmeIndex:bool, collapseNavigation:bool,
 }
 
-export type SiteMetadata = {title:str, language:str, description:str, url:str, base_path:str}
+export type SiteMetadata = {title:str, language:str, description:str, url:str, base_path:str, powered_by:bool}
 
 export type SourceLink = {root:str, url:str}
 export type Mount = {root:str, prefix:str, include:list<str>, exclude:list<str>, sourceLink:SourceLink|nil}
@@ -195,7 +195,7 @@ val directory = fn(root:str, relativePath:str, source:str, property:str, require
     full
 }
 
-val siteMetadata = fn(raw:map<str, any|nil>, root:str, source:str):SiteMetadata {
+val siteMetadata = fn(raw:map<str, any|nil>, root:str, source:str, poweredBy:bool):SiteMetadata {
     if (raw.base_path != nil) {
         diagnostic.config(source, "site.base_path", "reserved for the generator")
     }
@@ -206,7 +206,7 @@ val siteMetadata = fn(raw:map<str, any|nil>, root:str, source:str):SiteMetadata 
     if (strings.trim(title) == "") { diagnostic.config(source, "site.title", "must not be empty") }
     if (strings.trim(language) == "") { diagnostic.config(source, "site.language", "must not be empty") }
     val deployment = urls.parse(url, source)
-    (raw + {title: title, language: language, description: description, url: url, base_path: deployment.base_path}) as SiteMetadata
+    (raw + {title: title, language: language, description: description, url: url, base_path: deployment.base_path, powered_by: poweredBy}) as SiteMetadata
 }
 
 export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteConfig {
@@ -315,12 +315,13 @@ export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteCo
         }
     })
     val features = table(raw, "features", source)
-    warnings = warnings + known(features, ["search", "sitemap"], source, "features.", strict)
+    warnings = warnings + known(features, ["search", "sitemap", "powered_by"], source, "features.", strict)
     val search = boolean(features, "search", false, source, "features.")
     val sitemap = boolean(features, "sitemap", false, source, "features.")
+    val poweredBy = boolean(features, "powered_by", true, source, "features.")
     val menuConfig = menus.parse(table(raw, "menus", source), source, strict)
     warnings = warnings + menuConfig.warnings
-    val metadata = siteMetadata(table(raw, "site", source), root, source)
+    val metadata = siteMetadata(table(raw, "site", source), root, source, poweredBy)
     if (sitemap && metadata.url == "") { diagnostic.config(source, "features.sitemap", "requires site.url") }
     val reserved = ["dist", "dist.ssg-stage", "dist.ssg-backup", "assets", "templates", "data", "themes", "src", "tests", "docs", "slug-lang", "clutch", "target", "examples", "resources"]
     val excluded = if (contentRelative == ".") {

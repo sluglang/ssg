@@ -2,7 +2,10 @@ val strings = import("slug.string")
 
 export val searchScript:str = strings.fromBytes(asset("search.js"))
 
-export val stylesheet:str = 'html{font:18px/1.65 system-ui,sans-serif;color:#20252b;background:#fafaf8}body{max-width:76ch;margin:3rem auto;padding:0 1.5rem}a{color:#245a9d}nav{display:flex;flex-wrap:wrap;gap:1rem;border-bottom:1px solid #ccd0d4;padding-bottom:1rem}pre{overflow:auto;padding:1rem;background:#eceeea}img{max-width:100%}code{font-size:.9em}h1,h2,h3{line-height:1.2}table{border-collapse:collapse}td,th{border:1px solid #ccd0d4;padding:.4rem} .nav-tree{list-style:none;padding-left:1rem}.nav-tree .nav-tree{border-left:1px solid #ccd0d4}.nav-item.active>a{font-weight:700}.breadcrumbs{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}.page-sequence{display:flex;justify-content:space-between;gap:1rem}.site-navigation{display:block}.site-search{margin:1rem 0;padding:1rem;border:1px solid #ccd0d4}.site-search input{font:inherit;max-width:100%}.site-search button{font:inherit}.site-search li p{margin:.2rem 0 1rem}.tok-keyword{color:#713ca6;font-weight:600}.tok-string{color:#21613b}.tok-comment{color:#626b72;font-style:italic}.tok-number{color:#9a4a05}.tok-operator{color:#245a9d}'
+// The "Slug powered" badge, inline so that a page asks no other host for it.
+export val poweredBy:str = '<a class="powered-by" href="https://sluglang.org/">' + strings.fromBytes(asset("slug-powered.svg")) + '</a>'
+
+export val stylesheet:str = 'html{font:18px/1.65 system-ui,sans-serif;color:#20252b;background:#fafaf8}body{max-width:76ch;margin:3rem auto;padding:0 1.5rem}a{color:#245a9d}nav{display:flex;flex-wrap:wrap;gap:1rem;border-bottom:1px solid #ccd0d4;padding-bottom:1rem}pre{overflow:auto;padding:1rem;background:#eceeea}img{max-width:100%}code{font-size:.9em}h1,h2,h3{line-height:1.2}table{border-collapse:collapse}td,th{border:1px solid #ccd0d4;padding:.4rem} .nav-tree{list-style:none;padding-left:1rem}.nav-tree .nav-tree{border-left:1px solid #ccd0d4}.nav-item.active>a{font-weight:700}.breadcrumbs{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}.page-sequence{display:flex;justify-content:space-between;gap:1rem}.site-navigation{display:block}.site-search{margin:1rem 0;padding:1rem;border:1px solid #ccd0d4}.site-search input{font:inherit;max-width:100%}.site-search button{font:inherit}.site-search li p{margin:.2rem 0 1rem}.tok-keyword{color:#713ca6;font-weight:600}.tok-string{color:#21613b}.tok-comment{color:#626b72;font-style:italic}.tok-number{color:#9a4a05}.tok-operator{color:#245a9d}.powered-by{display:inline-block;margin-top:2rem}'
 
 export val defaultTemplate:str = '<!DOCTYPE html>
 <html lang="{{site.language}}">
@@ -23,6 +26,7 @@ export val defaultTemplate:str = '<!DOCTYPE html>
 <main>{{{page.html}}}</main>
 <nav class="page-sequence" aria-label="Page sequence">{{#previous}}<a rel="prev" href="{{url}}">Previous: {{title}}</a>{{/previous}}{{#next}}<a rel="next" href="{{url}}">Next: {{title}}</a>{{/next}}</nav>
 {{#has_footer_menu}}<nav aria-label="Footer menu">{{#menus.footer}}<a href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{label}}</a>{{/menus.footer}}</nav>{{/has_footer_menu}}
+{{{powered_by_html}}}
 </body>
 </html>
 '

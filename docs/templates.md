@@ -74,6 +74,7 @@ author inputs, and final rendered output/aggregate site memory is not bounded.
 | previous / next | Visible page summaries from the current source section, or nil. |
 | menus | Named ordered entry lists with per-page active flags; see [menus](menus.md). |
 | has_main_menu / has_footer_menu | Booleans for conditional built-in/example menu regions. |
+| powered_by_html | The "Slug powered" badge, or empty when features.powered_by is false; insert with triple braces. |
 | search_enabled / search_url / search_script_url / search_html | Search flag, deployed resource URLs, and escaped form/script markup; see [search](search-sitemaps.md). |
 | data | Nested JSON/TOML values keyed by relative filename; see [data](data.md). |
 | toc | Ordered nested heading entries: title, level, id, url, children. |
