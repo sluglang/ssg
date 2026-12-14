@@ -8,7 +8,9 @@ in its `AGENTS.md` unless `slug` on `PATH` is that runner. It is one of:
 
 - A release installation: `<home>/bin/slug`, where `<home>` is the unpacked
   `slug-<version>-<platform>/` directory holding `bin/`, `lib/`, and
-  `clutch/`. The runner finds its library beside `bin/`, so `SLUG_HOME` should
+  `catalogue.toml`. A project pins the clutches it imports; only `slug-core` ships, in `clutch/`,
+  so the others are fetched
+  (see [new projects](#new-projects-and-dependencies)). The runner finds its library beside `bin/`, so `SLUG_HOME` should
   be unset or name `<home>`; a `SLUG_HOME` set elsewhere takes precedence.
 - A source checkout: `$SLUG_HOME/target/release/slug`, where `SLUG_HOME` is
   the checkout holding `lib/` and `clutch/`. This runner needs `SLUG_HOME`.
@@ -17,7 +19,7 @@ Neither home is the application directory. Check the recorded runner before
 running application commands, substituting its path:
 
 ```sh
-test -x /path/to/slug-0.8.0-macos-aarch64/bin/slug    # a release installation
+test -x /path/to/slug-0.9.0-macos-aarch64/bin/slug    # a release installation
 test -x slug              # a source checkout
 slug --version
 ```
@@ -62,8 +64,8 @@ directory. Avoid names that accidentally shadow library modules.
 
 The runner discovers the nearest `project.toml` at or above the entry file.
 `slug .` runs the project's `src/main.slug`.
-`assets/` holds files embedded with `asset("name")`; `clutch/` is optional for
-project providers. These directory names are fixed. Create only what you need.
+`assets/` holds files embedded with `asset("name")`; `clutch/` is optional, for
+the project's own clutches and archives. These directory names are fixed. Create only what you need.
 
 ## New projects and dependencies
 
@@ -85,14 +87,21 @@ url = "..."
 sha256 = "..."
 ```
 
-A project imports only from the clutches it pins itself, not from what they
-depend on, so one that imports `slug.std` pins `slug-core`; `slug init` writes
-that. An import that fails for this reason names the `slug add` to run. Adding
+A project imports only from the clutches it declares itself, not from what
+they depend on, so one that imports `slug.std` declares `slug-core`;
+`slug init` writes that. `init`, `add`, and `remove` also write the
+documentation of Slug and of the project's direct dependencies to `.slug/docs/`;
+it is generated, so read it and do not edit or commit it. An entry with no `url` or `sha256`, such as
+`[dependencies.slug-core]`, is the source directory `clutch/slug-core.clutch`,
+the project's or the installation's: it is how a project in a source checkout
+declares the standard clutches, and its own unpublished ones. Such a project
+cannot be packed. An import that fails for this reason names the `slug add` to run. Adding
 a dependency or fetching one uses the network; ask before doing either, as for
 any change to the environment. Do not edit hashes by hand.
 
 A script outside any project needs no pins: it fetches the catalogue's clutch
-when it imports a module that is not installed.
+when it imports a module, or in a source checkout reads its `clutch/`. A clutch you run or pack
+declares its own `[dependencies]` in `clutch.toml`.
 
 ## Run and test
 

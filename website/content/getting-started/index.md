@@ -10,14 +10,14 @@ SSG turns Markdown into static HTML. Add content, run a check, and build an outp
 
 ## What you need
 
-Use the full [Slug v0.8.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.8.0) and set `SLUG_HOME` to the absolute path of its unpacked directory. SSG currently supports POSIX filesystem paths.
+Use the full [Slug v0.9.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.9.0) and set `SLUG_HOME` to the absolute path of its unpacked directory. SSG currently supports POSIX filesystem paths.
 
 ## Download SSG
 
-Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands download 0.1.0. Run them from a directory where you want to keep the archive and create your site:
+Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands download 0.2.0. Run them from a directory where you want to keep the archive and create your site:
 
 ```sh
-version=0.1.0
+version=0.2.0
 SSG_ARCHIVE="./ssg-$version.clutch"
 curl --fail --location --output "$SSG_ARCHIVE" \
   "https://github.com/sluglang/ssg/releases/download/v$version/ssg-$version.clutch"

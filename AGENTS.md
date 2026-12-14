@@ -2,17 +2,16 @@
 
 This project is written in Slug. Before writing Slug, read
 `slug-lang/README.md`, `slug-lang/getting-started.md`, and
-`slug-lang/language.md`. Consult `slug-lang/library.md` for library discovery,
-`slug-lang/api-reference.md` for core signatures, and `slug-lang/api-desktop.md`
-for optional desktop APIs. Verify unfamiliar APIs against the installed module
-sources.
+`slug-lang/language.md`. Consult `slug-lang/clutches.md` for the standard
+clutches. Verify unfamiliar APIs against the pinned clutches' documentation and
+module sources.
 Use `slug-lang/troubleshooting.md` to diagnose setup, source, runtime, and test
 failures before changing the environment.
 
 ## Project details
 
 - Purpose: generate deterministic static HTML from Markdown; see docs/ssg-brief.md.
-- Runtime: existing Slug 0.8.0 release at `$SLUG_HOME/bin/slug`. Set
+- Runtime: existing Slug 0.9.0 release at `$SLUG_HOME/bin/slug`. Set
   `SLUG_HOME` to the absolute path of the release directory containing `bin/`,
   `lib/`, and `catalogue.toml`.
 - `project.toml` pins the clutches SSG imports. Use `slug add <name>` to
@@ -86,8 +85,8 @@ failures before changing the environment.
 - CI: client.yml runs hosted client checks on push/PR. website.yml automatically
   verifies/deploys pushes to master that change website/**, including PR merges.
   Manual dispatch on master remains available with deploy=false by default.
-  It uses ubuntu-24.04 and the complete Slug v0.8.0 Linux release. Verify archive
-  SHA-256 ee047fe421bdfc2355ed9f9ddde5379fbc6fef1e08c429337bc2a614df468bda
+  It uses ubuntu-24.04 and the complete Slug v0.9.0 Linux release. Verify archive
+  SHA-256 9cdeed3cd92c79891ed9acbc44dc2cc5c50033a65b796601133bb49e13eeed9f
   before unpacking. CI runs `deps fetch` with the release runner before verification.
   Pages metadata selects site-github.toml (/ssg) or site.toml (custom root).
   GitHub CLI authentication is available. The original v0.5.0 verification run 46170713437 and

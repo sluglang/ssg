@@ -6,13 +6,13 @@ are in [the brief](docs/ssg-brief.md). Track completed work and next steps in
 
 ## Run a release
 
-Use the full [Slug 0.8.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.8.0)
+Use the full [Slug 0.9.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.9.0)
 and set `SLUG_HOME` to its unpacked directory. Download the SSG clutch from
 [GitHub Releases](https://github.com/sluglang/ssg/releases) into a working
-directory for your site. For 0.1.0, use these commands:
+directory for your site. For 0.2.0, use these commands:
 
 ```sh
-version=0.1.0
+version=0.2.0
 archive="ssg-$version.clutch"
 curl --fail --location --output "$archive" \
   "https://github.com/sluglang/ssg/releases/download/v$version/$archive"
@@ -86,7 +86,7 @@ The default build targets the proposed https://ssg.sluglang.org/ canonical URL.
 A separate example-host config verifies subpaths. [GitHub Pages setup](docs/github-pages.md)
 is documented separately from the local build. The POC config site-github.toml
 targets https://sluglang.github.io/ssg/; the hosted workflow installs the
-checksum-pinned Slug v0.8.0 release and selects the configured Pages mount.
+checksum-pinned Slug v0.9.0 release and selects the configured Pages mount.
 See [the website guide](docs/website.md) for scope and verification. The complete
 local gate is `python3 scripts/verify-website.py`; [CI setup](docs/website-ci.md)
 describes hosted checks, automatic deployment for website/ changes pushed to
@@ -101,7 +101,7 @@ next build, and native watch follows the external theme as well as the project.
 
 ## Run from a checkout
 
-Use an existing full Slug v0.8.0 release. Set `SLUG_HOME` to the absolute path
+Use an existing full Slug v0.9.0 release. Set `SLUG_HOME` to the absolute path
 of the unpacked release and run commands from the SSG checkout. `project.toml`
 pins the project's Slug dependencies. Run `deps fetch` once to cache them
 before offline runs.

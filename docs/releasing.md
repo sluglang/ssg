@@ -1,7 +1,7 @@
 # Release SSG
 
-SSG 0.1.0 is distributed as `ssg-0.1.0.clutch`, a runnable Slug archive. The
-full Slug 0.8.0 release runs it on supported POSIX systems. The archive
+SSG 0.2.0 is distributed as `ssg-0.2.0.clutch`, a runnable Slug archive. The
+full Slug 0.9.0 release runs it on supported POSIX systems. The archive
 contains SSG modules, built-in assets, and dependency pins. Slug fetches the
 pinned clutches into its cache as needed.
 
@@ -25,20 +25,20 @@ pass.
 
 ## Review and publish
 
-1. Review the [0.1.0 release notes](release-notes/0.1.0.md) and the
-   changelog. Move the Unreleased entries into a dated 0.1.0 section when
+1. Review the [0.2.0 release notes](release-notes/0.2.0.md) and the
+   changelog. Move the Unreleased entries into a dated 0.2.0 section when
    finalizing the release.
-2. Tag the reviewed release commit `v0.1.0` and push the tag. Pack from that
-   commit, then attach `dist/release/ssg-0.1.0.clutch` and
+2. Tag the reviewed release commit `v0.2.0` and push the tag. Pack from that
+   commit, then attach `dist/release/ssg-0.2.0.clutch` and
    `dist/release/SHA256SUMS` to a GitHub release draft. Keep the generated
    files out of Git.
 3. Verify the download after publishing. Run these commands from a directory
    outside the SSG checkout:
 
    ```sh
-   release=https://github.com/sluglang/ssg/releases/download/v0.1.0
-   curl --fail --location --remote-name "$release/ssg-0.1.0.clutch"
+   release=https://github.com/sluglang/ssg/releases/download/v0.2.0
+   curl --fail --location --remote-name "$release/ssg-0.2.0.clutch"
    curl --fail --location --remote-name "$release/SHA256SUMS"
    shasum -a 256 -c SHA256SUMS
-   "$SLUG_HOME/bin/slug" ./ssg-0.1.0.clutch --help
+   "$SLUG_HOME/bin/slug" ./ssg-0.2.0.clutch --help
    ```
