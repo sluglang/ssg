@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SSG is licensed under the MIT license (`LICENSE.md`).
+
 ## 0.2.0 - 2026-12-14
 
 - Require Slug v0.9.0, and pin its clutches. SSG now runs on Linux arm64.
