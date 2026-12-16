@@ -34,10 +34,28 @@ test -s my-site/dist/guide/index.html
 grep -Fq 'href="/guide/#first-steps"' my-site/dist/index.html
 cmp "$repo/assets/search.js" my-site/dist/assets/ssg-search.js
 
+# The reference theme, as a bundle that a site's `[theme] url` can name. It is
+# packed twice and compared, as the archive is, and must round-trip.
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$repo/project.toml" | head -n 1)
+theme_name="slug-docs-$version.ssg-theme"
+# Packed from the checkout with relative paths, as `theme pack` asks, into
+# dist/, which Git ignores.
+cd "$repo"
+rm -rf dist/.theme-pack
+mkdir -p dist/.theme-pack
+"$runner" "$archive" theme check themes/slug-docs
+"$runner" "$archive" theme pack themes/slug-docs "dist/.theme-pack/$theme_name"
+"$runner" "$archive" theme pack themes/slug-docs "dist/.theme-pack/again-$theme_name"
+cmp "dist/.theme-pack/$theme_name" "dist/.theme-pack/again-$theme_name"
+"$runner" "$archive" theme unpack "dist/.theme-pack/$theme_name" dist/.theme-pack/unpacked
+"$runner" "$archive" theme check dist/.theme-pack/unpacked
+cp "dist/.theme-pack/$theme_name" "$scratch/first/"
+rm -rf dist/.theme-pack
+
 output="$repo/dist/release"
 mkdir -p "$output"
 archive_name=$(basename -- "$archive")
 cd "$scratch/first"
-shasum -a 256 "$archive_name" > SHA256SUMS
-cp "$archive_name" SHA256SUMS "$output/"
-printf 'Prepared %s and %s\n' "$output/$archive_name" "$output/SHA256SUMS"
+shasum -a 256 "$archive_name" "$theme_name" > SHA256SUMS
+cp "$archive_name" "$theme_name" SHA256SUMS "$output/"
+printf 'Prepared %s, %s and %s\n' "$output/$archive_name" "$output/$theme_name" "$output/SHA256SUMS"

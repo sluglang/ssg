@@ -1,5 +1,5 @@
 name = "ssg"
-version = "0.2.0"
+version = "0.3.0"
 
 [dependencies.slug-core]
 url = "https://github.com/sluglang/slug-rs/releases/download/v0.9.0/slug-core-0.9.0.clutch"
