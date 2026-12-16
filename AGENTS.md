@@ -11,7 +11,7 @@ failures before changing the environment.
 ## Project details
 
 - Purpose: generate deterministic static HTML from Markdown; see docs/ssg-brief.md.
-- Runtime: existing Slug 0.9.0 release at `$SLUG_HOME/bin/slug`. Set
+- Runtime: existing Slug 0.10.0 release at `$SLUG_HOME/bin/slug`. Set
   `SLUG_HOME` to the absolute path of the release directory containing `bin/`,
   `lib/`, and `catalogue.toml`.
 - `project.toml` pins the clutches SSG imports. Use `slug add <name>` to
@@ -85,7 +85,7 @@ failures before changing the environment.
 - CI: client.yml runs hosted client checks on push/PR. website.yml automatically
   verifies/deploys pushes to master that change website/**, including PR merges.
   Manual dispatch on master remains available with deploy=false by default.
-  It uses ubuntu-24.04 and the complete Slug v0.9.0 Linux release. Verify archive
+  It uses ubuntu-24.04 and the complete Slug v0.10.0 Linux release. Verify archive
   SHA-256 9cdeed3cd92c79891ed9acbc44dc2cc5c50033a65b796601133bb49e13eeed9f
   before unpacking. CI runs `deps fetch` with the release runner before verification.
   Pages metadata selects site-github.toml (/ssg) or site.toml (custom root).

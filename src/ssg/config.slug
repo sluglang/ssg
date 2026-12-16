@@ -8,7 +8,8 @@ val templates = import("ssg.templates")
 val menus = import("ssg.menus")
 val urls = import("ssg.urls")
 val themes = import("ssg.themes")
-val {each, contains, any} = import("slug.std")
+val themeFetch = import("ssg.theme_fetch")
+val {each, contains, any, all} = import("slug.std")
 
 export type SiteConfig = {
     root:str, content:str, output:str, assets:str, templates:str, data:str,
@@ -209,6 +210,24 @@ val siteMetadata = fn(raw:map<str, any|nil>, root:str, source:str, poweredBy:boo
     (raw + {title: title, language: language, description: description, url: url, base_path: deployment.base_path, powered_by: poweredBy}) as SiteMetadata
 }
 
+// The kept copy of a theme that `[theme] url` names, fetched when there is none.
+// The hash is required: a theme supplies the scripts a site's visitors run.
+val remoteTheme = fn(root:str, themeTable:map<str, any|nil>, source:str):str {
+    if (themeTable.path != nil) { diagnostic.config(source, "theme.url", "cannot be combined with theme.path") }
+    val url = text(themeTable, "url", "", source, "theme.")
+    val sha256 = strings.lower(text(themeTable, "sha256", "", source, "theme."))
+    if (themeTable.url == nil) { diagnostic.config(source, "theme.url", "required with theme.sha256") }
+    if (themeTable.sha256 == nil) { diagnostic.config(source, "theme.sha256", "required with theme.url; it is the SHA-256 of the theme bundle") }
+    if (len(url) < 9 || url[0:8] != "https://" || len(url) > 2048 || any(strings.chars(url), fn(c:str):bool { c == " " || c == "\n" || c == "\t" })) {
+        diagnostic.config(source, "theme.url", "must be an https:// address")
+    }
+    val hexDigits = strings.chars("0123456789abcdef")
+    if (len(sha256) != 64 || !all(strings.chars(sha256), fn(c:str):bool { contains(hexDigits, c) })) {
+        diagnostic.config(source, "theme.sha256", "must be 64 hexadecimal digits")
+    }
+    themeFetch.ensure(root, url, sha256)
+}
+
 export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteConfig {
     if (fs.separator != "/") { paths.fail("this milestone supports POSIX filesystems only") }
     val root = paths.normalize(project)
@@ -228,8 +247,10 @@ export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteCo
     }
     var raw:map<str, any|nil> = if (configInfo == nil) { {} } else { parseFile(source) }
     val themeTable = table(raw, "theme", source)
-    known(themeTable, ["path"], source, "theme.", true)
-    val themePath:str|nil = if (raw.theme == nil) { nil } else {
+    known(themeTable, ["path", "url", "sha256"], source, "theme.", true)
+    val themePath:str|nil = if (raw.theme == nil) { nil } else if (themeTable.url != nil || themeTable.sha256 != nil) {
+        resolveThemePath(root, remoteTheme(root, themeTable, source), source)
+    } else {
         resolveThemePath(root, text(themeTable, "path", "", source, "theme."), source)
     }
     val build = table(raw, "build", source)

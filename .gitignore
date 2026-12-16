@@ -11,3 +11,6 @@ website/.ssg-ci-*/
 website/themes/
 examples/themed/themes/
 examples/themed/.ssg-ci-*/
+
+# Themes fetched from an address.
+.ssg/

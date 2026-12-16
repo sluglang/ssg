@@ -1,0 +1,67 @@
+val fs = import("slug.io.fs")
+val hash = import("slug.crypto.hash")
+val fetch = import("slug.net.fetch")
+val {Result} = import("slug.std")
+val io = import("ssg.io")
+val themes = import("ssg.themes")
+
+// The largest bundle taken: 16 MiB of theme files, as hexadecimal, and its JSON.
+val MAX_BUNDLE_BYTES = 34603008
+val TIMEOUT_MS = 120000
+
+val fail = fn(message:str):never {
+    throw Error {type: "ssg.theme.fetch", code: "SSG-THEME-004", msg: message}
+}
+
+// Where the theme with this hash is kept, relative to the project: its
+// directory holds `theme.ssg-theme`, as fetched, and `theme/`, unpacked.
+export val directoryName = fn(sha256:str):str { ".ssg/themes/" + sha256 }
+
+// The unpacked theme, relative to the project.
+export val themeName = fn(sha256:str):str { directoryName(sha256) + "/theme" }
+
+val describe = fn(error:fetch.FetchError):str {
+    match error {
+        fetch.FetchError.NoCurl => "curl was not found; install it, or fetch the theme by hand with `theme unpack`"
+        {url}: fetch.FetchError.Protocol => "the address, or a redirect, is not an allowed protocol: $url"
+        {code}: fetch.FetchError.Status => "the server answered $code"
+        fetch.FetchError.TimedOut => "the transfer timed out"
+        {exit, message}: fetch.FetchError.Failed => "curl failed ($exit): $message"
+        {limit}: fetch.FetchError.TooLarge => "the bundle is larger than $limit bytes"
+    }
+}
+
+// The theme `url` serves, whose bundle has SHA-256 `sha256`, unpacked under
+// the project's `.ssg/themes/<sha256>/`, and its path relative to the project.
+// A theme already kept there is used as it is, with no network. `options` may
+// name `protocols` and `curl`, as `slug.net.fetch` does.
+export val ensure = fn(root:str, url:str, sha256:str, options:fetch.Options = {}):str {
+    val relative = themeName(sha256)
+    val directory = fs.join([root, directoryName(sha256)])
+    val theme = fs.join([root, relative])
+    io.safe(theme)
+    if (fs.stat(theme) != nil) { return relative }
+    val settings:fetch.Options = {
+        protocols: options.protocols, maxBytes: MAX_BUNDLE_BYTES, maxRedirects: nil,
+        connectTimeoutMs: nil, timeoutMs: TIMEOUT_MS, curl: options.curl,
+    }
+    val bundle = match fetch.fetch(url, settings) {
+        {value}: Result.Ok => value
+        {error}: Result.Error => fail("cannot fetch theme $url: " + describe(error))
+    }
+    val actual = hash.hex(hash.sha256Of(bundle))
+    if (actual != sha256) {
+        fail("theme $url has SHA-256 $actual, not the $sha256 that site.toml gives")
+    }
+    val stage = directory + ".part"
+    io.safe(stage)
+    fs.removeAll(stage)
+    fs.makeDirectory(stage, true)
+    var published = false
+    defer { if (!published) { fs.removeAll(stage) } }
+    io.write(stage + "/theme.ssg-theme", bundle)
+    themes.unpack(stage + "/theme.ssg-theme", stage + "/theme")
+    fs.rename(stage, directory)
+    published = true
+    relative
+}

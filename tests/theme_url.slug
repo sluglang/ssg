@@ -1,0 +1,120 @@
+val test = import("slug.test")
+val fs = import("slug.io.fs")
+val hash = import("slug.crypto.hash")
+val tcp = import("slug.net.tcp")
+val http = import("slug.net.http")
+val {await} = import("slug.channel")
+val config = import("ssg.config")
+val site = import("ssg.site")
+val themes = import("ssg.themes")
+val themeFetch = import("ssg.theme_fetch")
+val io = import("ssg.io")
+val {temporaryProject, find} = import("support")
+
+// A small theme in `root/theme`, packed as `root/theme.ssg-theme`; returns the
+// bundle's SHA-256.
+val packedTheme = fn(root:str):str {
+    io.write(root + "/theme/theme.toml", "format=1\ncontext=1\nname='remote'\nversion='1.0.0'\n")
+    io.write(root + "/theme/templates/default.mustache", '<header>Remote theme</header><main>{{{page.html}}}</main>')
+    io.write(root + "/theme/assets/style.css", 'remote styles')
+    themes.pack(root + "/theme", root + "/theme.ssg-theme")
+    hash.hex(hash.sha256Of(io.read(root + "/theme.ssg-theme", 1048576)))
+}
+
+val project = fn(root:str, theme:str):nil {
+    io.write(root + "/project/content/index.md", "# Example")
+    io.write(root + "/project/site.toml", "[theme]\n" + theme)
+}
+
+// Serves `bundle` for one request on a local port, and calls `work` with its
+// address; the address is plain HTTP, which only a test allows.
+val served = fn(bundle:bytes, work:fn<any|nil, str>):any|nil {
+    val listener = tcp.listen("127.0.0.1", 0)
+    val server = spawn { http.serve(listener, fn(request:http.Request) { {status: 200, body: bundle, headers: nil} }, {idleTimeout: 1000}) }
+    defer {
+        tcp.close(listener)
+        await(server)
+    }
+    work("http://127.0.0.1:" + tcp.localPort(listener) + "/theme.ssg-theme")
+}
+
+@test
+export val aKeptThemeNeedsNoNetwork = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val sha256 = packedTheme(root)
+    // Keep the theme as an earlier fetch would have.
+    themes.unpack(root + "/theme.ssg-theme", root + "/project/.ssg/themes/" + sha256 + "/theme")
+    // The address is never asked: the `.invalid` top-level domain cannot resolve.
+    project(root, "url = 'https://theme.invalid/remote.ssg-theme'\nsha256 = '" + sha256 + "'\n")
+    val settings = site.load(root + "/project")
+    val selected = settings.theme
+    if (selected == nil) { throw Error {type: "test.failure", msg: "expected the selected theme"} }
+    test.assertEqual(selected.name, "remote")
+    site.build(root + "/project")
+    test.assertTrue(find(io.text(root + "/project/dist/index.html"), '<header>Remote theme</header>') != nil)
+    test.assertEqual(io.text(root + "/project/dist/assets/style.css"), "remote styles")
+}
+
+@test
+export val aThemeIsFetchedCheckedAndKept = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val sha256 = packedTheme(root)
+    io.write(root + "/project/content/index.md", "# Example")
+    val bundle = io.read(root + "/theme.ssg-theme", 1048576)
+    val kept = served(bundle, fn(url) {
+        themeFetch.ensure(root + "/project", url, sha256, {protocols: ["http"], maxBytes: nil, maxRedirects: nil, connectTimeoutMs: nil, timeoutMs: nil, curl: nil})
+    })
+    test.assertEqual(kept, ".ssg/themes/" + sha256 + "/theme")
+    test.assertEqual(packedTheme(root + "-copy"), sha256)
+    fs.removeAll(root + "-copy")
+    test.assertEqual(io.read(root + "/project/.ssg/themes/" + sha256 + "/theme.ssg-theme", 1048576), bundle)
+    test.assertEqual(themes.load(root + "/project/" + kept).name, "remote")
+    test.assertEqual(fs.stat(root + "/project/.ssg/themes/" + sha256 + ".part"), nil)
+}
+
+@test
+export val aThemeWithAnotherHashIsRefusedAndNotKept = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val sha256 = packedTheme(root)
+    val bundle = io.read(root + "/theme.ssg-theme", 1048576)
+    val wrong = "0000000000000000000000000000000000000000000000000000000000000000"
+    val outcome = test.attempt(fn() {
+        served(bundle, fn(url) { themeFetch.ensure(root + "/project", url, wrong, {protocols: ["http"], maxBytes: nil, maxRedirects: nil, connectTimeoutMs: nil, timeoutMs: nil, curl: nil}) })
+    })
+    test.assertTrue(outcome.threw)
+    val message = match outcome.value { {msg: text:str} => text; _ => "" }
+    test.assertTrue(find(message, "has SHA-256 " + sha256) != nil)
+    test.assertEqual(fs.stat(root + "/project/.ssg"), nil)
+}
+
+@test
+export val anUnreachableThemeIsReported = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
+    project(root, "url = 'https://127.0.0.1:1/theme.ssg-theme'\nsha256 = '" + sha256 + "'\n")
+    test.assertThrows(fn() { site.load(root + "/project") }, "ssg.theme.fetch")
+    test.assertEqual(fs.stat(root + "/project/.ssg/themes/" + sha256), nil)
+}
+
+@test
+export val themeUrlSettingsAreValidated = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    val sha256 = "2222222222222222222222222222222222222222222222222222222222222222"
+    val invalid = fn(theme:str) {
+        project(root, theme)
+        test.assertThrows(fn() { config.load(root + "/project") }, "ssg.config")
+    }
+    invalid("url = 'https://example.org/t.ssg-theme'\n")
+    invalid("sha256 = '" + sha256 + "'\n")
+    invalid("path = '../theme'\nurl = 'https://example.org/t.ssg-theme'\nsha256 = '" + sha256 + "'\n")
+    invalid("url = 'http://example.org/t.ssg-theme'\nsha256 = '" + sha256 + "'\n")
+    invalid("url = 'file:///etc/passwd'\nsha256 = '" + sha256 + "'\n")
+    invalid("url = 'https://example.org/t.ssg-theme'\nsha256 = 'abc'\n")
+    invalid("url = 'https://example.org/t.ssg-theme'\nsha256 = '" + sha256[0:63] + "g'\n")
+    invalid("url = 'https://example.org/t.ssg-theme'\nsha256 = '" + sha256 + "'\nunknown = 1\n")
+}
