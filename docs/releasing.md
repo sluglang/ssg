@@ -1,7 +1,7 @@
 # Release SSG
 
 SSG 0.2.0 is distributed as `ssg-0.2.0.clutch`, a runnable Slug archive. The
-full Slug 0.9.0 release runs it on supported POSIX systems. The archive
+full Slug 0.10.0 release runs it on supported POSIX systems. The archive
 contains SSG modules, built-in assets, and dependency pins. Slug fetches the
 pinned clutches into its cache as needed.
 

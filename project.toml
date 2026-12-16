@@ -28,3 +28,7 @@ sha256 = "0e611ef6b0569f1764b69b3d3c5bacd6fcfd97c7c7fb9fd3bdd23d175268d8e3"
 [dependencies.slug-text-mustache]
 url = "https://github.com/sluglang/slug-rs/releases/download/v0.9.0/slug-text-mustache-0.9.0.clutch"
 sha256 = "313843046f98d5d8ee52dc28d39c7f9f22d4812bbe6975b278639f8ca6ee65e4"
+
+[dependencies.slug-net-fetch]
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.10.0/slug-net-fetch-0.10.0.clutch"
+sha256 = "5e4605de186175452898d047ceb35a85cb71242914787fed298d329e5e1365a4"

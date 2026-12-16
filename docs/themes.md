@@ -12,6 +12,32 @@ themes/slug-docs source in this checkout. Its own templates/, assets/, and data/
 contain only additions or overrides; no website/themes copy is needed. A
 vendored theme directory remains an option for a self-contained site.
 
+## Themes from an address
+
+A theme can come from a published address instead of a local path:
+
+```toml
+[theme]
+url = "https://github.com/sluglang/ssg/releases/download/v0.3.0/slug-docs-0.3.0.ssg-theme"
+sha256 = "…"
+```
+
+`url` is an `https://` address of a `.ssg-theme` bundle, and `sha256` is the
+SHA-256 of that file, as `shasum -a 256` gives it. The hash is required, since
+a theme supplies the scripts a site's visitors run: a bundle with another hash
+is refused, and nothing is kept. `url` cannot be combined with `path`.
+
+The first build, check, or preview that needs the theme fetches it with
+`curl` (through the `slug-net-fetch` clutch, so `curl` 7.63 or later must be
+installed), checks the hash, and unpacks it as `theme unpack` does. Both the
+bundle and the unpacked theme stay under `.ssg/themes/<sha256>/` in the
+project, which is hidden from content discovery, and later builds read that
+copy with no network. Delete the directory to fetch again. Put `.ssg/` in
+`.gitignore`. A fetch has a 2 minute limit and takes at most a 33 MiB bundle.
+
+Everything else is as for a local theme: project templates, assets, and data
+override it, and the theme is read as it is kept.
+
 ## Resolution
 
 Project layouts and partials win by name, then fall back to the selected theme.

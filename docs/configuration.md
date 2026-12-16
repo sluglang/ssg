@@ -98,6 +98,20 @@ boundary; use an absolute --project to reference ancestors above it. Absolute
 theme paths also require an absolute --project so overlap checks use comparable
 paths. No filesystem cwd/realpath API is assumed. See [themes](themes.md).
 
+`[theme] url` takes a published theme instead, with the SHA-256 of its
+`.ssg-theme` bundle, which is required:
+
+```toml
+[theme]
+url = "https://github.com/sluglang/ssg/releases/download/v0.3.0/slug-docs-0.3.0.ssg-theme"
+sha256 = "…"
+```
+
+It cannot be combined with `path`, and the address must be `https://`. The
+first build fetches the bundle with `curl`, checks its hash, and keeps it, with
+the theme unpacked, under `.ssg/themes/<sha256>/` in the project; later builds
+read that copy and need no network. See [themes](themes.md#themes-from-an-address).
+
 Additional content directories can merge into a logical section:
 
 ```toml

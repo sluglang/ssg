@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `[theme] url` and `sha256` take a theme from a published address. The first
+  build fetches the bundle with `curl`, checks its hash, which is required, and
+  keeps the unpacked theme under `.ssg/themes/<sha256>/`; later builds need no
+  network. It needs Slug 0.10.0, whose `slug-net-fetch` clutch SSG now pins.
+- Require Slug v0.10.0.
 - SSG is licensed under the MIT license (`LICENSE.md`).
 
 ## 0.2.0 - 2026-12-14
