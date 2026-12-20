@@ -70,7 +70,7 @@ export val unknownLanguagesAndInlineCodeStayEscaped = fn() {
     test.assertTrue(find(html, '<code>val inline = 1</code>') != nil)
     test.assertTrue(find(html, '<code class="language-sluggy">val plain = 1') != nil)
     test.assertEqual(find(html, "<script>"), nil)
-    val hostile = md.Document {children: [md.Node.CodeBlock {text: "<img>", info: "evil\"onclick=\"alert"}]}
+    val hostile = {children: [md.Node.CodeBlock {text: "<img>", info: "evil\"onclick=\"alert"}]}
     test.assertEqual(highlight.render(hostile, true), md.render(hostile))
 }
 

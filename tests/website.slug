@@ -16,7 +16,7 @@ val textFile = fn(plan:site.Plan, path:str):str {
     })
     match result {
         text:str => text
-        nil => throw Error {type: "test.failure", msg: "missing website output: $path"}
+        nil => throw Error(type = "test.failure", msg = "missing website output: $path")
     }
 }
 

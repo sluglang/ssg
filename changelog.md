@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Require Slug v0.11.0, and re-pin its clutches. Sources use `Error(type = ...)`,
+  `fn(P):R` types, and the closed `Document` record of `slug.text.markdown`.
+
 ## 0.3.0 - 2026-12-15
 
 - `[theme] url` and `sha256` take a theme from a published address. The first

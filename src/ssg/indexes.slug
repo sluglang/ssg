@@ -10,7 +10,7 @@ val paths = import("ssg.paths")
 val {each, filter, sort} = import("slug.std")
 
 val fail = fn(source:str, message:str):never {
-    throw Error {type: "ssg.index", code: "SSG-INDEX-001", msg: "$source: $message", data: {source: source}}
+    throw Error(type = "ssg.index", code = "SSG-INDEX-001", msg = "$source: $message", data = {source: source})
 }
 
 export val reservations = fn(search:bool, sitemap:bool):list<registry.Entry> {

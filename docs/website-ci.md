@@ -46,8 +46,8 @@ passed verification, packaging, and deployment without a manual dispatch. All
 22 public HTTPS files matched its reviewed artifact after publication.
 
 The build job uses ubuntu-24.04 and Node 22. It downloads
-slug-0.9.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
-SHA-256 9cdeed3cd92c79891ed9acbc44dc2cc5c50033a65b796601133bb49e13eeed9f
+slug-0.11.0-linux-x86_64.tar.gz from the versioned official release URL and verifies
+SHA-256 b7c8b7bf5170d2d28b195831de8cea72a7a91de5c04dc180fd886b6e0d6f1cfc
 before extraction. This value matches both release asset metadata and SHA256SUMS.
 The full archive includes the core/filesystem/TCP native libraries and the
 Markdown/Mustache modules. Its layout is bin/slug, lib/, and clutch/.

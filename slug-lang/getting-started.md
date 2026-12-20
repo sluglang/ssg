@@ -64,7 +64,8 @@ directory. Avoid names that accidentally shadow library modules.
 
 The runner discovers the nearest `project.toml` at or above the entry file.
 `slug .` runs the project's `src/main.slug`.
-`assets/` holds files embedded with `asset("name")`; `clutch/` is optional, for
+`assets/` holds files embedded with `asset("name")`, as `bytes`; where text is
+wanted, as for a template, use `fromBytes` of `slug.string`. `clutch/` is optional, for
 the project's own clutches and archives. These directory names are fixed. Create only what you need.
 
 ## New projects and dependencies
@@ -72,7 +73,7 @@ the project's own clutches and archives. These directory names are fixed. Create
 ```text
 slug init app               # a new project in app/, or `slug init` in place
 slug init --sync            # replace slug-lang/ with the installed one
-slug add <name>             # pin a clutch from the release's catalogue
+slug add <name>...          # pin clutches from the release's catalogue
 slug add <archive> [label]  # pin an archive by path or URL
 slug deps tree              # what the project depends on
 slug deps fetch             # fetch it all, for offline runs
@@ -201,8 +202,10 @@ greeting = "Welcome"
 slug src/main.slug --app.greeting=Hello
 ```
 
-`cfg`'s fallback controls basic string conversion, not validation. Conversion
-can fail and leave a string; validate settings before depending on their type.
+`cfg`'s result has the fallback's type. A string from the environment or a
+program option is converted to a `num` or `bool` fallback's type, and a value
+that is not of the type throws `annotation_mismatch` at the `cfg` call. The
+fallback checks only the type, so validate ranges and formats yourself.
 See the runnable [configuration example](examples/README.md).
 
 For machine-readable runner errors:

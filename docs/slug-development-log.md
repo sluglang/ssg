@@ -2296,3 +2296,21 @@ byte-for-byte. The release checksum verified with `shasum -a 256 -c SHA256SUMS`.
   binding without `export` is skipped with no warning, so the suite passes with
   the test never run. Impact: two new tests looked green. Resolution: export
   them. Suggestion for Slug: warn about tagged bindings that are not exported.
+
+## Migration to Slug 0.11.0 (2026-12-20)
+
+- Removed syntax: `Error {type: ..., msg: ...}` and `fn<R, P>` types. The
+  diagnostics (`removed_syntax`, "is written `fn(P):R` now") name the rewrite,
+  but there is no `slug` command that applies it. Impact: about 160 `Error`
+  sites and 12 function types across `src/`, `tests/` and `scripts/`.
+  Resolution: a scratch script rewrote them, string- and bracket-aware.
+  Suggestion for Slug: a `slug fix` that applies diagnostics' stated fixes.
+- `slug.text.markdown` no longer exports `Document`, `Position` or `Span`
+  constructors; they are closed record types, so `md.Document {children: ...}`
+  became a map literal (`span` may be omitted). A blanket rewrite also hit
+  `):md.Document {` return annotations and had to be repaired by hand.
+- Generic calls whose type parameter only appears in a lambda's result,
+  `capture(report, fn() { ... })` and `map(range(n), fn(_:num) { page })`, no
+  longer infer `T`. Resolution: explicit type arguments, `capture<Prepared>`.
+- Verified: `tests/all.slug` 212 passed; website check/build; Node client tests
+  (23); `check-preview.py`; `check-watch.py`; `scripts/verify-website.py`.

@@ -24,7 +24,7 @@ export val siblingThemeBuildsWithoutInstallingACopy = fn() {
     fixture(root)
     val settings = site.load(root + "/project")
     val selected = settings.theme
-    if (selected == nil) { throw Error {type: "test.failure", msg: "expected selected theme"} }
+    if (selected == nil) { throw Error(type = "test.failure", msg = "expected selected theme") }
     test.assertEqual(selected.root, root + "/theme")
     site.build(root + "/project")
     test.assertTrue(find(io.text(root + "/project/dist/index.html"), '<header>Theme</header>') != nil)

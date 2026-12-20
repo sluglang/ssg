@@ -32,7 +32,7 @@ export val markdownLimitsNameTheirPhysicalSource = fn() {
     val root = temporaryProject()
     defer { fs.removeAll(root) }
     val source = root + "/index.md"
-    val expect = fn(work:fn<any|nil>):nil {
+    val expect = fn(work:fn():any|nil):nil {
         match test.assertThrows(work, "markdown.limit") {
             {code: "SSG-MARKDOWN-001", msg: message:str, data: {source: path}} => {
                 test.assertEqual(path, source)
@@ -46,7 +46,7 @@ export val markdownLimitsNameTheirPhysicalSource = fn() {
     io.write(source, ("&" * 1000 + "\n\n") * 220)
     expect(fn() { site.build(root) })
     val node = md.Node.Paragraph {children: []}
-    val document = md.Document {children: map(range(262145), fn(_:num):md.Node { node })}
+    val document = {children: map(range(262145), fn(_:num):md.Node { node })}
     expect(fn() { markup.atSource(source, fn() { markup.toText(document) }) })
     test.assertEqual(fs.stat(root + "/dist"), nil)
 }

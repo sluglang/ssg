@@ -10,7 +10,7 @@ val MAX_BUNDLE_BYTES = 34603008
 val TIMEOUT_MS = 120000
 
 val fail = fn(message:str):never {
-    throw Error {type: "ssg.theme.fetch", code: "SSG-THEME-004", msg: message}
+    throw Error(type = "ssg.theme.fetch", code = "SSG-THEME-004", msg = message)
 }
 
 // Where the theme with this hash is kept, relative to the project: its

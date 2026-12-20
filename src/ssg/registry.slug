@@ -12,10 +12,10 @@ export type Registry = {
 }
 
 val collision = fn(source:str, related:str, message:str):never {
-    throw Error {
-        type: "ssg.validation", code: "SSG-ROUTE-002", msg: "$source: $message (also produced by $related)",
-        data: {source: source, related_source: related},
-    }
+    throw Error(
+        type = "ssg.validation", code = "SSG-ROUTE-002", msg = "$source: $message (also produced by $related)",
+        data = {source: source, related_source: related},
+    )
 }
 
 // Also reject ASCII case-only conflicts so builds are portable to macOS filesystems.

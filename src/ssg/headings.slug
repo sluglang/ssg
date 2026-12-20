@@ -64,7 +64,7 @@ export val prepare = fn(document:md.Document, enabled:bool = true):Prepared {
     val updated = markup.transform(document, fn(node:md.Node):md.Node {
         match node {
             h:md.Node.Heading => {
-                val title = markup.toText(md.Document {children: [md.Node.Paragraph {children: h.children}]})
+                val title = markup.toText({children: [md.Node.Paragraph {children: h.children}]})
                 val base = identifier(title)
                 val unique = fn(index:num):str {
                     val candidate = if (index == 1) { base } else { "$base-$index" }
@@ -127,11 +127,11 @@ export val validate = fn(document:md.Document, page:content.Page, catalog:Catalo
         if (!valid(url, page.url, catalog)) {
             val line = page.bodyLine + (if (span == nil) { 0 } else { span.start.line - 1 })
             val column = if (span == nil) { 1 } else { span.start.column }
-            report(Error {
-                type: "ssg.link", code: "SSG-LINK-005",
-                msg: "${page.origin}:$line:$column: missing or invalid heading fragment ($url)",
-                data: {source: page.origin, url: url, line: line, column: column, span: span},
-            })
+            report(Error(
+                type = "ssg.link", code = "SSG-LINK-005",
+                msg = "${page.origin}:$line:$column: missing or invalid heading fragment ($url)",
+                data = {source: page.origin, url: url, line: line, column: column, span: span},
+            ))
         }
     }
     markup.transform(document, fn(node:md.Node):md.Node {

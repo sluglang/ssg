@@ -51,12 +51,12 @@ val boolean = fn(document:map<str, any|nil>, key:str, fallback:bool, source:str,
 val parseFile = fn(source:str):map<str, any|nil> {
     defer onerror(error) {
         match error {
-            {msg: message, data: location} => throw Error {
-                type: "ssg.config", code: "SSG-CONFIG-002",
-                msg: "$source: $message",
-                data: {source: source, location: location},
-                cause: error,
-            }
+            {msg: message, data: location} => throw Error(
+                type = "ssg.config", code = "SSG-CONFIG-002",
+                msg = "$source: $message",
+                data = {source: source, location: location},
+                cause = error,
+            )
             _ => throw error
         }
     }

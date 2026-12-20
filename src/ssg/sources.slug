@@ -23,10 +23,10 @@ export val scan = fn(config:configuration.SiteConfig):Inventory {
         val key = strings.lower(path)
         val previous = entries[key]
         if (previous != nil && !(kind == "directory" && previous.kind == "directory" && previous.path == path)) {
-            throw Error {
-                type: "ssg.content", code: "SSG-CONTENT-003", msg: "duplicate or conflicting logical source: $path ($origin and ${previous.origin})",
-                data: {source: origin, related_source: previous.origin, path: path},
-            }
+            throw Error(
+                type = "ssg.content", code = "SSG-CONTENT-003", msg = "duplicate or conflicting logical source: $path ($origin and ${previous.origin})",
+                data = {source: origin, related_source: previous.origin, path: path},
+            )
         }
         entries = entries + {[key]: {path: path, kind: kind, origin: origin}}
         if (kind == "directory") { directories = directories + {[path]: true} }

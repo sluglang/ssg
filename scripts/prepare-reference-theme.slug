@@ -13,7 +13,7 @@ val main = fn(args:list<str>):num {
             return nil
         }
         if (!contains(["--project", "--source"], option) || contains(seen, option) || index + 1 >= len(args)) {
-            throw Error {type: "ssg.validation", msg: "expected --project <directory> or --source <theme-directory>; options must appear once"}
+            throw Error(type = "ssg.validation", msg = "expected --project <directory> or --source <theme-directory>; options must appear once")
         }
         seen = seen :+ option
         if (option == "--project") { project = args[index + 1] }

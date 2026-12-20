@@ -15,12 +15,12 @@ val parseMetadata = fn(source:str, text:str):map<str, toml.Toml> {
             {type: "toml.parse", msg: message, data: {line: line:num, column: column:num}} => {
                 // TOML line one is document line two, after the opening delimiter.
                 val documentLine = line + 1
-                throw Error {
-                    type: "ssg.content", code: "SSG-CONTENT-002",
-                    msg: "$source:$documentLine:$column: $message",
-                    data: {source: source, property: "frontmatter", line: documentLine, column: column},
-                    cause: error,
-                }
+                throw Error(
+                    type = "ssg.content", code = "SSG-CONTENT-002",
+                    msg = "$source:$documentLine:$column: $message",
+                    data = {source: source, property: "frontmatter", line: documentLine, column: column},
+                    cause = error,
+                )
             }
             _ => throw error
         }
