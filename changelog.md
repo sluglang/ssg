@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-20
+
 - Require Slug v0.11.0, and re-pin its clutches. Sources use `Error(type = ...)`,
   `fn(P):R` types, and the closed `Document` record of `slug.text.markdown`.
 
