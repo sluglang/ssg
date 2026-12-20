@@ -49,16 +49,16 @@ val discoverWith = fn(config:configuration.SiteConfig, report:diagnostics.Report
             documentCount = documentCount + 1
             val origin = match tree.origins[source] {
                 value:str => value
-                nil => throw Error {type: "ssg.content", msg: "missing physical source for $source"}
+                nil => throw Error(type = "ssg.content", msg = "missing physical source for $source")
             }
             val page = diagnostics.capture(report, fn():content.Page {
                 if (config.readmeIndex && paths.basename(source) == "README.md") {
                     val index = source[0:len(source) - len("README.md")] + "index.md"
                     val other = tree.origins[index]
                     if (other != nil) {
-                        throw Error {type: "ssg.content", code: "SSG-CONTENT-003",
-                            msg: "$origin: README.md and index.md both define the same section ($other)",
-                            data: {source: origin, related_source: other}}
+                        throw Error(type = "ssg.content", code = "SSG-CONTENT-003",
+                            msg = "$origin: README.md and index.md both define the same section ($other)",
+                            data = {source: origin, related_source: other})
                     }
                 }
                 val document = frontmatter.parse(source, strings.fromBytes(io.read(origin, markup.maxBytes)), origin)
@@ -140,7 +140,7 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
     var outlines:map<str, headings.Prepared> = {}
     var anchors:headings.Catalog = {}
     each(model.pages, fn(page:content.Page) {
-        val outline = diagnostics.capture(report, fn() {
+        val outline = diagnostics.capture<headings.Prepared>(report, fn() {
             markup.atSource(page.origin, fn() { headings.prepare(markup.parse(page.markdown), config.headingIds) })
         })
         if (outline == nil) { return nil }
@@ -175,11 +175,11 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
             each(menuSet[name] ?? [], fn(entry:menus.Entry) {
                 if (!entry.external && !headings.valid(entry.url, "", anchors)) {
                     val property = "menus.$name[$index].url"
-                    report(Error {
-                        type: "ssg.menu", code: "SSG-MENU-003",
-                        msg: "${config.source}: $property: missing or invalid heading fragment (${entry.url})",
-                        data: {source: config.source, property: property, url: entry.url},
-                    })
+                    report(Error(
+                        type = "ssg.menu", code = "SSG-MENU-003",
+                        msg = "${config.source}: $property: missing or invalid heading fragment (${entry.url})",
+                        data = {source: config.source, property: property, url: entry.url},
+                    ))
                 }
                 index = index + 1
             })

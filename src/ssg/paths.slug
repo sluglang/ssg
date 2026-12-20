@@ -2,7 +2,7 @@ val strings = import("slug.string")
 val {each} = import("slug.std")
 
 export val fail = fn(message:str):never {
-    throw Error {type: "ssg.validation", msg: message}
+    throw Error(type = "ssg.validation", msg = message)
 }
 
 export val starts = fn(text:str, prefix:str):bool {

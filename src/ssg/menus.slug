@@ -12,10 +12,10 @@ export type Resolved = map<str, list<Entry>>
 type Url = {url:str, path:str, external:bool}
 
 val fail = fn(source:str, property:str, message:str, code:str = "SSG-MENU-001"):never {
-    throw Error {
-        type: "ssg.menu", code: code, msg: "$source: $property: $message",
-        data: {source: source, property: property},
-    }
+    throw Error(
+        type = "ssg.menu", code = code, msg = "$source: $property: $message",
+        data = {source: source, property: property},
+    )
 }
 
 val text = fn(row:map<str, any|nil>, key:str, source:str, property:str):str {

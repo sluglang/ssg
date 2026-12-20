@@ -6,9 +6,9 @@ val strings = import("slug.string")
 val {each} = import("slug.std")
 
 export type Request = {method:str, path:str, query:map<str, str>}
-export type Handler = fn<Response, Request>
-export type Replace = fn<nil, Handler>
-export type Coordinator = fn<nil, Replace, source<str>>
+export type Handler = fn(Request):Response
+export type Replace = fn(Handler):nil
+export type Coordinator = fn(Replace, source<str>):nil
 
 export type Response = {status:num, headers:map<str, str>, body:str|bytes}
 
@@ -100,7 +100,7 @@ export val handler = fn(entries:list<site.Output>, basePath:str = ""):Handler {
 }
 
 // The caller publishes first, supplies cancellation, and owns user-facing output.
-export val serve = fn(entries:list<site.Output>, basePath:str, port:num, stop:source<str>, ready:fn<nil, str>, coordinate:Coordinator|nil = nil):nil {
+export val serve = fn(entries:list<site.Output>, basePath:str, port:num, stop:source<str>, ready:fn(str):nil, coordinate:Coordinator|nil = nil):nil {
     if (int(port) != port || port < 0 || port > 65535) { paths.fail("preview port must be an integer from 0 to 65535") }
     var respond:Handler = handler(entries, basePath)
     val listener = tcp.listen("127.0.0.1", port)

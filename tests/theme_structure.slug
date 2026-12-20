@@ -18,7 +18,7 @@ export val referenceThemeHasNoProductInputs = fn() {
     test.assertEqual(keys(values), ["theme"])
     val settings = match values.theme {
         value:map => value
-        _ => throw Error {type: "test.failure", msg: "theme settings must be a table"}
+        _ => throw Error(type = "test.failure", msg = "theme settings must be a table")
     }
     test.assertEqual(settings.sidebar_notes, [])
     test.assertEqual(settings.status_labels, [])

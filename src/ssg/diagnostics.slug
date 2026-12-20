@@ -1,25 +1,25 @@
 // Configuration failures carry stable codes and source/property context.
 export val config = fn(source:str, property:str, message:str):never {
-    throw Error {
-        type: "ssg.config", code: "SSG-CONFIG-001",
-        msg: "$source: $property: $message",
-        data: {source: source, property: property},
-    }
+    throw Error(
+        type = "ssg.config", code = "SSG-CONFIG-001",
+        msg = "$source: $property: $message",
+        data = {source: source, property: property},
+    )
 }
 
 export val content = fn(source:str, property:str, message:str):never {
-    throw Error {
-        type: "ssg.content", code: "SSG-CONTENT-001",
-        msg: "$source: $property: $message",
-        data: {source: source, property: property},
-    }
+    throw Error(
+        type = "ssg.content", code = "SSG-CONTENT-001",
+        msg = "$source: $property: $message",
+        data = {source: source, property: property},
+    )
 }
 
-export type Reporter = fn<nil, any|nil>
+export type Reporter = fn(any|nil):nil
 
 export val raise = fn(error:any|nil):never { throw error }
 
-export val capture = fn<T>(report:Reporter, work:fn<T>):T|nil {
+export val capture = fn<T>(report:Reporter, work:fn():T):T|nil {
     defer onerror(error) {
         report(error)
         return nil
@@ -45,7 +45,7 @@ export val messages = fn(error:any|nil):list<str>|nil {
     }
 }
 
-export val collector = fn():{report:Reporter, finish:fn<nil>} {
+export val collector = fn():{report:Reporter, finish:fn():nil} {
     var seen:map<str, bool> = {}
     var lines:list<str> = []
     var errors:list<any|nil> = []
@@ -66,7 +66,7 @@ export val collector = fn():{report:Reporter, finish:fn<nil>} {
     }
     val finish = fn():nil {
         if (len(lines) > 0) {
-            throw Error {type: "ssg.diagnostics", msg: "${len(lines)} site diagnostics", data: {messages: lines, errors: errors}}
+            throw Error(type = "ssg.diagnostics", msg = "${len(lines)} site diagnostics", data = {messages: lines, errors: errors})
         }
     }
     {report: report, finish: finish}

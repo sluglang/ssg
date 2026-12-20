@@ -21,12 +21,14 @@ and ask before building or staging one. An embedded host has its own modules.
 | Clutch | Modules | What it is for |
 |---|---|---|
 | `slug-arcade` | `slug.arcade` | A 1-bit arcade display, keyboard input, sound, and a 60 Hz frame clock, on macOS and Linux. |
-| `slug-core` | `slug.bytes`, `slug.fmt.json`, `slug.fmt.toml`, `slug.io.stdin`, `slug.math`, `slug.os.signal`, `slug.random`, `slug.std`, `slug.string`, `slug.test`, `slug.time` | Collections, strings, bytes, numbers, JSON and TOML, test assertions, clocks, seeded random numbers, standard input, and stop signals. |
-| `slug-crypto` | `slug.crypto.hash`, `slug.crypto.schnorr` | SHA-256 content hashes and BIP-340 signature verification. |
-| `slug-db-sqlite` | `slug.db.sqlite`, `slug.db.sqlite.statement`, `slug.db.sqlite.transaction` | SQLite databases, prepared statements, and transactions. It needs the system's SQLite. |
+| `slug-core` | `slug.bytes`, `slug.fmt.json`, `slug.fmt.toml`, `slug.io.stdin`, `slug.math`, `slug.os.signal`, `slug.random`, `slug.std`, `slug.string`, `slug.test`, `slug.time`, `slug.time.calendar` | Collections, strings, bytes, numbers, JSON and TOML, test assertions, clocks, seeded random numbers, standard input, and stop signals. |
+| `slug-crypto` | `slug.crypto.argon2`, `slug.crypto.hash`, `slug.crypto.schnorr` | SHA-256 content hashes, Argon2id password hashing, and BIP-340 signature verification. |
+| `slug-db-sqlite` | `slug.db.sqlite`, `slug.db.sqlite.statement`, `slug.db.sqlite.transaction` | SQLite databases, prepared statements, and transactions. On macOS and Linux it links the system's SQLite; on Windows, which has none, staging builds SQLite's amalgamation (3.55.0), as `native/VENDOR.md` describes. |
 | `slug-io-fs` | `slug.io.fs` | Files and directories, and watching a directory for changes. |
+| `slug-net-fetch` | `slug.net.fetch` | Fetches an address over HTTP or HTTPS, with `curl`. |
 | `slug-net-http` | `slug.net.http` | An HTTP/1.1 server with a router, on TCP. It is not an HTTP client. |
 | `slug-net-tcp` | `slug.net.tcp` | TCP servers and clients over IPv4 and IPv6. Waiting parks only the calling task. |
+| `slug-os-process` | `slug.os.process` | Runs a program to its end and collects what it wrote. |
 | `slug-random-secure` | `slug.random.secure` | Unpredictable random numbers and tokens from the operating system. |
 | `slug-text-markdown` | `slug.text.markdown`, `slug.text.markdown.block`, `slug.text.markdown.data`, `slug.text.markdown.inline` | Markdown to safe HTML, and a typed document tree. |
 | `slug-text-mustache` | `slug.text.mustache` | Mustache templates. |

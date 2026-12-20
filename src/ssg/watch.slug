@@ -94,7 +94,7 @@ export type Event = {kind:"warning", message:str}
 
 // One consumer owns readiness/drain. The native watcher keeps collecting while
 // this task rebuilds; bounded overflow becomes rescan and triggers reconciliation.
-export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:source<str>, ready:fn<nil, str>, report:fn<nil, Event>):nil {
+export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:source<str>, ready:fn(str):nil, report:fn(Event):nil):nil {
     val initial = site.load(project, overrides)
     var watchedOutput = initial.output
     var watchedRoot = projectRoot(initial)

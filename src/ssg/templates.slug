@@ -15,11 +15,11 @@ export val maxDepth:num = 32
 // Layouts are short names; partial names may have slash-separated short segments.
 export val name = fn(value:str, source:str, property:str = "template"):str {
     val fail = fn():never {
-        throw Error {
-            type: "ssg.template", code: "SSG-TEMPLATE-001",
-            msg: "$source: $property: expected a nonempty template name using ASCII letters, digits, '-' or '_'",
-            data: {source: source, property: property},
-        }
+        throw Error(
+            type = "ssg.template", code = "SSG-TEMPLATE-001",
+            msg = "$source: $property: expected a nonempty template name using ASCII letters, digits, '-' or '_'",
+            data = {source: source, property: property},
+        )
     }
     if (value == "") { fail() }
     each(strings.chars(value), fn(c:str) {
@@ -30,19 +30,19 @@ export val name = fn(value:str, source:str, property:str = "template"):str {
 }
 
 val limit = fn(source:str, message:str):never {
-    throw Error {
-        type: "ssg.template", code: "SSG-TEMPLATE-005", msg: "$source: $message",
-        data: {source: source},
-    }
+    throw Error(
+        type = "ssg.template", code = "SSG-TEMPLATE-005", msg = "$source: $message",
+        data = {source: source},
+    )
 }
 
 val parse = fn(text:str, source:str):mustache.Template {
     defer onerror(error) {
         match error {
-            {type: "mustache.syntax", msg: message, data: location} => throw Error {
-                type: "ssg.template", code: "SSG-TEMPLATE-003", msg: "$source: $message",
-                data: {source: source, location: location}, cause: error,
-            }
+            {type: "mustache.syntax", msg: message, data: location} => throw Error(
+                type = "ssg.template", code = "SSG-TEMPLATE-003", msg = "$source: $message",
+                data = {source: source, location: location}, cause = error,
+            )
             _ => throw error
         }
     }
@@ -108,11 +108,11 @@ export val prepare = fn(root:str, selections:list<Selection>, fallbackRoot:str =
         val builtIn = info == nil && kind == "layout" && value == "default"
         if (!builtIn && (info == nil || info.kind != "file")) {
             val code = if (kind == "layout") { "SSG-TEMPLATE-002" } else { "SSG-TEMPLATE-004" }
-            throw Error {
-                type: "ssg.template", code: code,
-                msg: "$requestedBy: missing or non-file $kind '$value': $path",
-                data: {source: requestedBy, path: path, template: value},
-            }
+            throw Error(
+                type = "ssg.template", code = code,
+                msg = "$requestedBy: missing or non-file $kind '$value': $path",
+                data = {source: requestedBy, path: path, template: value},
+            )
         }
         val source = if (builtIn) { "<built-in default>" } else { path }
         val text = if (builtIn) { resources.defaultTemplate } else { io.text(path) }
@@ -152,10 +152,10 @@ export val prepare = fn(root:str, selections:list<Selection>, fallbackRoot:str =
 export val render = fn(catalog:Catalog, selected:str, context:any|nil):str {
     val parsed = catalog.layouts[selected]
     if (parsed == nil) {
-        throw Error {
-            type: "ssg.template", code: "SSG-TEMPLATE-002",
-            msg: "template '$selected' was not prepared", data: {template: selected},
-        }
+        throw Error(
+            type = "ssg.template", code = "SSG-TEMPLATE-002",
+            msg = "template '$selected' was not prepared", data = {template: selected},
+        )
     }
     mustache.render(parsed, context, catalog.partials)
 }

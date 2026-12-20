@@ -34,7 +34,7 @@ export val typedRewritesPreserveSourceAndInput = fn() {
     test.assertEqual(md.render(updated), '<h1 id="hello">Hé <em>world</em></h1>' + "\n" + '<p><a href="/guide/?from=home#start">Next</a></p>' + "\n")
     test.assertEqual(md.render(original), md.toHtml(source))
     test.assertEqual(md.toText(updated), "Hé world\nNext")
-    if (linkSpan == nil || definition == nil) { throw Error {type: "test.failure", msg: "missing link provenance"} }
+    if (linkSpan == nil || definition == nil) { throw Error(type = "test.failure", msg = "missing link provenance") }
     test.assertEqual(source[linkSpan.start.offset:linkSpan.end.offset], "[Next][page]")
     test.assertEqual(linkSpan.start.line, 3)
     test.assertEqual(source[definition.start.offset:definition.end.offset], "[page]: guide.md\r\n")
@@ -42,7 +42,7 @@ export val typedRewritesPreserveSourceAndInput = fn() {
 
 @test
 export val treeSafetyAndBudgets = fn() {
-    val tree = md.Document {children: [md.Node.Paragraph {children: [
+    val tree = {children: [md.Node.Paragraph {children: [
         md.Node.RawHtml {text: "<script>"},
         md.Node.Link {url: "javascript:alert", children: [md.Node.Text {text: "bad"}]},
     ]}]}
@@ -50,7 +50,7 @@ export val treeSafetyAndBudgets = fn() {
     test.assertThrows(fn() { md.parse("too long", {maxBytes: 2}) }, "markdown.limit")
     test.assertThrows(fn() { md.render(md.parse("hello"), {maxOutputBytes: 2}) }, "markdown.limit")
     test.assertThrows(fn() { md.transform(md.parse("hello"), fn(node:md.Node):md.Node {
-        throw Error {type: "ssg.rewrite.test", msg: "callback failure"}
+        throw Error(type = "ssg.rewrite.test", msg = "callback failure")
     }) }, "ssg.rewrite.test")
 }
 

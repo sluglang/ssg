@@ -5,10 +5,10 @@ val {each} = import("slug.std")
 export type Route = {route:str, output:str}
 
 val fail = fn(source:str, property:str, message:str):never {
-    throw Error {
-        type: "ssg.validation", code: "SSG-ROUTE-001",
-        msg: "$source: $property: $message", data: {source: source, property: property},
-    }
+    throw Error(
+        type = "ssg.validation", code = "SSG-ROUTE-001",
+        msg = "$source: $property: $message", data = {source: source, property: property},
+    )
 }
 
 // A route is rooted, ASCII, and directory-shaped or an explicit .html file.

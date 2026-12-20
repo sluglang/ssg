@@ -9,19 +9,19 @@ val {each} = import("slug.std")
 export type Values = map<str, json.Json>
 
 val fail = fn(source:str, message:str, code:str = "SSG-DATA-001", related:str = ""):never {
-    throw Error {
-        type: "ssg.data", code: code, msg: "$source: $message",
-        data: {source: source, related_source: related},
-    }
+    throw Error(
+        type = "ssg.data", code = code, msg = "$source: $message",
+        data = {source: source, related_source: related},
+    )
 }
 
 val parse = fn(source:str, bytes:bytes):json.Json {
     defer onerror(error) {
         match error {
-            {msg: message, data: location} => throw Error {
-                type: "ssg.data", code: "SSG-DATA-002", msg: "$source: $message",
-                data: {source: source, location: location}, cause: error,
-            }
+            {msg: message, data: location} => throw Error(
+                type = "ssg.data", code = "SSG-DATA-002", msg = "$source: $message",
+                data = {source: source, location: location}, cause = error,
+            )
             _ => throw error
         }
     }

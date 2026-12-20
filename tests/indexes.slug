@@ -6,6 +6,7 @@ val io = import("ssg.io")
 val site = import("ssg.site")
 val indexes = import("ssg.indexes")
 val inspection = import("ssg.inspection")
+val content = import("ssg.content")
 val {each, map, range, contains} = import("slug.std")
 val {temporaryProject, find} = import("support")
 
@@ -176,7 +177,7 @@ export val indexBudgetsAreExplicitAndDoNotPublishFailures = fn() {
     val analysed:inspection.Inspection = {text: "x" * 4194305, headings: [], code_blocks: []}
     test.assertThrows(fn() { indexes.search([page], {"index.md": analysed}, "site.toml") }, "ssg.index")
     test.assertThrows(fn() { indexes.search([page], {}, "site.toml") }, "ssg.index")
-    val many = map(range(10001), fn(_:num) { page })
+    val many = map<num, content.Page>(range(10001), fn(_:num) { page })
     test.assertThrows(fn() { indexes.sitemap(many, "site.toml") }, "ssg.index")
     site.build(root)
     val previous = io.read(root + "/dist/index.html")

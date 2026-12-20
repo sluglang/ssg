@@ -16,19 +16,19 @@ export type Sort = "title-asc"|"title-desc"|"source-asc"|"source-desc"
 export type Defaults = {template:str, source:str}
 
 val fail = fn(source:str, property:str, message:str):never {
-    throw Error {
-        type: "ssg.section", code: "SSG-SECTION-001",
-        msg: "$source: $property: $message", data: {source: source, property: property},
-    }
+    throw Error(
+        type = "ssg.section", code = "SSG-SECTION-001",
+        msg = "$source: $property: $message", data = {source: source, property: property},
+    )
 }
 
 val read = fn(source:str):map<str, any|nil> {
     defer onerror(error) {
         match error {
-            {msg: message, data: location} => throw Error {
-                type: "ssg.section", code: "SSG-SECTION-002",
-                msg: "$source: $message", data: {source: source, location: location}, cause: error,
-            }
+            {msg: message, data: location} => throw Error(
+                type = "ssg.section", code = "SSG-SECTION-002",
+                msg = "$source: $message", data = {source: source, location: location}, cause = error,
+            )
             _ => throw error
         }
     }

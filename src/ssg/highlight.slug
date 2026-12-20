@@ -7,7 +7,7 @@ val {each, contains} = import("slug.std")
 
 export type Token = {kind:str, text:str, start:num, end:num}
 val keywords = ["val", "var", "fn", "if", "else", "match", "return", "recur", "throw", "defer", "onerror", "onsuccess", "import", "export", "type", "struct", "enum", "foreign", "resource", "spawn", "fork", "nursery", "select", "case", "default", "true", "false", "nil"]
-val fail = fn(message:str) { throw Error {type: "ssg.highlight", code: "SSG-HIGHLIGHT-001", msg: message} }
+val fail = fn(message:str) { throw Error(type = "ssg.highlight", code = "SSG-HIGHLIGHT-001", msg = message) }
 val starts = fn(source:str, index:num, text:str):bool {
     index + len(text) <= len(source) && source[index:index + len(text)] == text
 }
@@ -116,7 +116,7 @@ export val render = fn(document:md.Document, enabled:bool = false):str {
                 c:md.Node.CodeBlock => {
                     cr()
                     if (inspection.language(c.info) == "slug") { emit('<pre><code class="language-slug">' + code(c.text) + "</code></pre>\n") }
-                    else { emit(markup.render(md.Document {children: [c]})) }
+                    else { emit(markup.render({children: [c]})) }
                 }
                 quote:md.Node.BlockQuote => {
                     cr(); emit("<blockquote>\n"); blocks(quote.children, false); cr(); emit("</blockquote>\n")
@@ -131,10 +131,10 @@ export val render = fn(document:md.Document, enabled:bool = false):str {
                 }
                 item:md.Node.Item => { cr(); emit("<li>"); blocks(item.children, tight); emit("</li>\n") }
                 p:md.Node.Paragraph => {
-                    val html = markup.render(md.Document {children: [p]})
+                    val html = markup.render({children: [p]})
                     if (tight) { emit(html[3:len(html) - 5]) } else { cr(); emit(html) }
                 }
-                _ => { cr(); emit(markup.render(md.Document {children: [node]})) }
+                _ => { cr(); emit(markup.render({children: [node]})) }
             }
         })
     }

@@ -34,10 +34,10 @@ export val classify = fn(url:str):Target {
 val fail = fn(page:content.Page, url:str, span:markdown.Span|nil, code:str, message:str):never {
     val line = if (span == nil) { page.bodyLine } else { page.bodyLine + span.start.line - 1 }
     val column = if (span == nil) { 1 } else { span.start.column }
-    throw Error {
-        type: "ssg.link", code: code, msg: "${page.origin}:$line:$column: $message ($url)",
-        data: {source: page.origin, url: url, line: line, column: column, span: span},
-    }
+    throw Error(
+        type = "ssg.link", code = code, msg = "${page.origin}:$line:$column: $message ($url)",
+        data = {source: page.origin, url: url, line: line, column: column, span: span},
+    )
 }
 
 val safePath = fn(path:str, page:content.Page, url:str, span:markdown.Span|nil):nil {

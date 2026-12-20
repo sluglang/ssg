@@ -14,7 +14,7 @@ val {each, contains} = import("slug.std")
 export type Package = {root:str, name:str, version:str, manifest:map<str, any|nil>, files:list<str>}
 
 val fail = fn(source:str, message:str):never {
-    throw Error {type: "ssg.theme", code: "SSG-THEME-001", msg: "$source: $message", data: {source: source}}
+    throw Error(type = "ssg.theme", code = "SSG-THEME-001", msg = "$source: $message", data = {source: source})
 }
 
 val known = fn(value:map<str, any|nil>, allowed:list<str>, source:str):nil {
@@ -55,7 +55,7 @@ val manifest = fn(source:str, text:str):map<str, any|nil> {
     defer onerror(error) {
         match error {
             {type: "ssg.theme"} => throw error
-            _ => throw Error {type: "ssg.theme", code: "SSG-THEME-002", msg: "$source: invalid theme manifest", data: {source: source}, cause: error}
+            _ => throw Error(type = "ssg.theme", code = "SSG-THEME-002", msg = "$source: invalid theme manifest", data = {source: source}, cause = error)
         }
     }
     val value:map<str, any|nil> = toml.parse(text)

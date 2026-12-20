@@ -25,7 +25,7 @@ export val inspect = fn(document:md.Document, page:content.Page):Inspection {
                 blocks = blocks :+ {text: code.text, info: code.info, language: language(code.info), span: code.span, line: line, column: column}
             }
             heading:md.Node.Heading => {
-                titles = titles :+ markup.toText(md.Document {children: [md.Node.Paragraph {children: heading.children}]})
+                titles = titles :+ markup.toText({children: [md.Node.Paragraph {children: heading.children}]})
             }
             _ => nil
         }

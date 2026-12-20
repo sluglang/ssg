@@ -146,7 +146,7 @@ export val build = fn(pages:list<content.Page>, sectionList:list<sections.Sectio
     var bySection:map<str, list<Node>> = {}
     val children = fn(folder:str, depth:num):list<Node> {
         if (depth > 32) {
-            throw Error {type: "ssg.validation", code: "SSG-NAV-001", msg: "section navigation exceeds 32 levels: $folder"}
+            throw Error(type = "ssg.validation", code = "SSG-NAV-001", msg = "section navigation exceeds 32 levels: $folder")
         }
         var nodes:list<Node> = []
         each(groups[folder] ?? [], fn(page:Summary) {
