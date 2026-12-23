@@ -3,7 +3,7 @@ val {contains} = import("slug.std")
 val strings = import("slug.string")
 
 export val help:str = 'Slug Site Generator
-Usage: slug <app> <build|check|serve> [options]
+Usage: slug <app> <build|check|serve|mcp> [options]
        slug <app> init --project <new-directory> [--theme <directory|bundle>]
        slug <app> theme check <directory>
        slug <app> theme pack <directory> <bundle.ssg-theme>
@@ -21,6 +21,8 @@ Use the downloaded .clutch archive as <app>, or . from the SSG checkout.
   --theme <source>        Vendor a local theme directory or bundle (init only)
   --help                  Show this help
 Serve binds to 127.0.0.1 and stops on Ctrl-C. Without --watch, restart after edits.
+Mcp answers search/read tool calls about the built site as JSON-RPC lines on
+stdin/stdout, writes nothing else, and never writes the output directory.
 '
 
 export type Options = {
@@ -39,7 +41,7 @@ export val parse = fn(args:list<str>):Options {
         if ((action == "check" && len(args) != 3) || ((action == "pack" || action == "unpack") && len(args) != 4) || !contains(["check", "pack", "unpack"], action)) { paths.fail("invalid theme command (use --help)") }
         return {help: false, command: "theme-" + action, project: args[2], overrides: {}, port: 8000, watch: false, theme: "", destination: if (len(args) == 4) { args[3] } else { "" }}
     }
-    if (!contains(["build", "check", "serve", "init"], command)) { paths.fail("unknown command: $command (use --help)") }
+    if (!contains(["build", "check", "serve", "init", "mcp"], command)) { paths.fail("unknown command: $command (use --help)") }
     var project = "."
     var overrides:map<str, any|nil> = {}
     var seen:list<str> = []

@@ -1,0 +1,122 @@
+val test = import("slug.test")
+val engine = import("ssg.searchengine")
+val {map, each, range} = import("slug.std")
+
+val entry = fn(url:str, title:str, text:str, headings:list<str> = [], section:str = "Guides", description:str = ""):engine.Entry {
+    {source: url, title: title, url: url, section: section, description: description, headings: headings, text: text, secondary: false, last: false}
+}
+
+val sample = fn():engine.Index {
+    engine.build([
+        entry("/preview/", "Preview server", "Run serve to preview your site. Use --watch to rebuild on change. The port defaults to 8000.", ["Watch mode", "Ports"]),
+        entry("/search/", "Search and sitemaps", "Enable features.search to build a search index. Sitemaps need site.url.", ["Search index"]),
+        entry("/themes/", "Themes", "A theme supplies layouts and assets. Preview shows theme edits.", [], "Reference"),
+        entry("/changelog/", "Changelog", "Search results improved. Preview improved.", [], "Guides"),
+    ])
+}
+
+val urls = fn(index:engine.Index, text:str, section:str = "", limit:num = 10):list<str> {
+    map(engine.query(index, text, {section: section, limit: limit}), fn(hit:engine.Hit):str { hit.entry.url })
+}
+
+@testWith(["Files"], "file", ["used"], "used", ["Searching"], "search", ["policies"], "policy", ["class"], "class", ["Status"], "status", ["go"], "go")
+export val stemRule = fn(word:str):str { engine.stem(strings.lower(word)) }
+val strings = import("slug.string")
+
+@test
+export val tokenizeFoldsCaseAndKeepsByteOffsets = fn() {
+    val tokens = engine.tokenize("Read_File: std.hasKey — café")
+    test.assertEqual(tokens.terms, ["read", "file", "std", "haskey", "café"])
+    test.assertEqual(tokens.starts[0], 0)
+    test.assertEqual(tokens.ends[1], 9)
+    test.assertEqual(engine.tokenize("   ").terms, [])
+}
+
+@test
+export val titleAndHeadingMatchesOutrankBodyMatches = fn() {
+    val index = sample()
+    // "preview" is the title of /preview/ and only body text elsewhere.
+    test.assertEqual(urls(index, "preview")[0], "/preview/")
+    test.assertTrue(len(urls(index, "preview")) == 3)
+    test.assertEqual(urls(index, "ports")[0], "/preview/")
+}
+
+@test
+export val allWordsAreRequiredUntilNoPageHasThem = fn() {
+    val index = sample()
+    test.assertEqual(urls(index, "preview theme"), ["/themes/"])
+    val fallback = engine.query(index, "sitemaps theme", {section: "", limit: 5})
+    test.assertEqual(len(fallback), 2)
+    test.assertEqual(fallback[0].mode, "any")
+    test.assertEqual(engine.query(index, "preview serve", {section: "", limit: 5})[0].mode, "all")
+}
+
+@test
+export val lastWordMatchesAsAPrefix = fn() {
+    val index = sample()
+    test.assertEqual(urls(index, "sitem"), ["/search/"])
+    test.assertEqual(engine.query(index, "sitem search", {section: "", limit: 5})[0].mode, "any")
+    test.assertEqual(urls(index, "search sitem"), ["/search/"])
+    test.assertEqual(urls(index, "x"), [])
+}
+
+@test
+export val quotedPhrasesMustAppearInOrder = fn() {
+    val index = sample()
+    test.assertEqual(urls(index, "\"search index\""), ["/search/"])
+    test.assertEqual(urls(index, "\"index search\""), [])
+    test.assertEqual(urls(index, "\"to build a search\""), ["/search/"])
+    // An unbalanced quote is ordinary text.
+    test.assertEqual(urls(index, "\"search index")[0], "/search/")
+}
+
+@test
+export val sectionAndLimitNarrowResults = fn() {
+    val index = sample()
+    test.assertEqual(urls(index, "preview", "reference"), ["/themes/"])
+    test.assertEqual(urls(index, "preview", "/preview"), ["/preview/"])
+    test.assertEqual(len(urls(index, "preview", "", 1)), 1)
+    test.assertEqual(len(urls(index, "preview", "", 0)), 1)
+}
+
+@test
+export val excerptsCenterOnTheDensestMatches = fn() {
+    val filler = strings.join(map(range(0, 80), fn(n:num):str { "filler$n" }), " ")
+    val index = engine.build([entry("/long/", "Long", "$filler needle haystack together here $filler")])
+    val hit = engine.query(index, "needle haystack", {section: "", limit: 1})[0]
+    test.assertTrue(strings.contains(hit.excerpt, "needle haystack together"))
+    test.assertTrue(strings.startsWith(hit.excerpt, "… "))
+    test.assertTrue(strings.endsWith(hit.excerpt, " …"))
+    test.assertTrue(len(hit.excerpt) < 400)
+    val short = engine.query(sample(), "serve", {section: "", limit: 1})[0]
+    test.assertEqual(short.excerpt, "Run serve to preview your site. Use --watch to rebuild on change. The port defaults to 8000")
+    test.assertEqual(short.heading, "")
+    test.assertEqual(engine.query(sample(), "watch", {section: "", limit: 1})[0].heading, "Watch mode")
+}
+
+@test
+export val secondarySectionsRankAfterEqualPrimaryMatches = fn() {
+    val index = engine.build([
+        entry("/a/", "Notes", "alpha beta") + {secondary: true},
+        entry("/b/", "Notes", "alpha beta"),
+    ])
+    test.assertEqual(urls(index, "alpha"), ["/b/", "/a/"])
+}
+
+@test
+export val emptyAndOversizedQueriesAreHandled = fn() {
+    val index = sample()
+    test.assertEqual(urls(index, ""), [])
+    test.assertEqual(urls(index, "  ... "), [])
+    test.assertThrows(fn() { engine.query(index, strings.join(map(range(0, 600), fn(n:num):str { "a" }), ""), {section: "", limit: 1}) }, "ssg.search")
+    test.assertThrows(fn() { engine.query(index, "\"a b\" \"c d\" \"e f\" \"g h\" \"i j\"", {section: "", limit: 1}) }, "ssg.search")
+    test.assertEqual(len(engine.build([]).docs), 0)
+    test.assertEqual(urls(engine.build([]), "anything"), [])
+}
+
+@test
+export val oversizedIndexesAreRefused = fn() {
+    val big = strings.join(map(range(0, 40000), fn(n:num):str { "word" }), " ")
+    val pages = map(range(0, 30), fn(n:num):engine.Entry { entry("/p$n/", "P$n", big) })
+    test.assertThrows(fn() { engine.build(pages) }, "ssg.search")
+}

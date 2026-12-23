@@ -31,8 +31,12 @@ failures before changing the environment.
   inspection.slug extracts text/code, highlight.slug tokenizes/renders inert Slug
   snippets, urls.slug validates deployment mounts/joins public URLs, and
   indexes.slug generates search/sitemaps/reservations, and resources.slug holds
-  built-in HTML/styles plus the embedded browser search script.
+  built-in HTML/styles plus the embedded browser search script. mcp.slug is the
+  pure MCP JSON-RPC dispatcher, mcptools.slug its search/read/list tools,
+  searchengine.slug the BM25 ranking, and mcpserver.slug the stdin/stdout loop.
 - Run: "$SLUG_HOME/bin/slug" . build --project website
+- MCP search server: "$SLUG_HOME/bin/slug" . mcp --project website (stdout carries
+  protocol lines only; see docs/mcp.md; check with python3 tests/check-mcp.py)
 - Validate: "$SLUG_HOME/bin/slug" . check --project website
 - Tests: "$SLUG_HOME/bin/slug" tests/all.slug
   Browser client tests: node --test tests/search-client.test.js tests/code-copy.test.js tests/theme-nav.test.js

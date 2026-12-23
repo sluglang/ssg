@@ -1,0 +1,45 @@
+// Runs the MCP server on standard input and output. Only protocol lines reach
+// standard output: Slug has no standard-error API, so a site that cannot be
+// built is reported by every tool call instead of being printed.
+val channels = import("slug.channel")
+val stdin = import("slug.io.stdin")
+val strings = import("slug.string")
+val diagnostics = import("ssg.diagnostics")
+val engine = import("ssg.searchengine")
+val indexes = import("ssg.indexes")
+val mcp = import("ssg.mcp")
+val navigation = import("ssg.navigation")
+val site = import("ssg.site")
+val tools = import("ssg.mcptools")
+
+// Builds the site in memory, exactly as `check` does, and indexes its pages.
+export val load = fn(project:str, overrides:map<str, any|nil>):mcp.Backend {
+    defer onerror(error) {
+        val lines = diagnostics.messages(error) ?? ["$error"]
+        return tools.unavailable(strings.join(lines, "; "))
+    }
+    val prepared = site.prepare(site.load(project, overrides))
+    val model = prepared.model
+    val tree = navigation.build(model.pages, model.sections)
+    val placed = indexes.places(tree, model.sections, model.pages)
+    tools.backend(engine.build(tools.entries(model.pages, prepared.plan.analysis, placed, model.config.source)))
+}
+
+export val serve = fn(backend:mcp.Backend):nil {
+    val lines = stdin.readLines()
+    val loop = fn():nil {
+        match channels.recv(lines) {
+            nil => nil
+            line:str => {
+                val reply = mcp.handle(backend, line)
+                if (reply != nil) { println(reply) }
+                recur()
+            }
+        }
+    }
+    loop()
+}
+
+export val run = fn(project:str, overrides:map<str, any|nil>):nil {
+    serve(load(project, overrides))
+}

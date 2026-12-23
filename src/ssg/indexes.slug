@@ -25,7 +25,7 @@ export val reservations = fn(search:bool, sitemap:bool):list<registry.Entry> {
     entries
 }
 
-val eligible = fn(pages:list<content.Page>, source:str):list<content.Page> {
+export val eligible = fn(pages:list<content.Page>, source:str):list<content.Page> {
     val included = filter(pages, fn(page:content.Page):bool { !page.draft && !page.hidden })
     if (len(included) > 10000) { fail(source, "index exceeds 10000 pages") }
     sort(included, fn(a:content.Page, b:content.Page):bool { a.url < b.url })

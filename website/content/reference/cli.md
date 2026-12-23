@@ -9,7 +9,7 @@ order = 20
 Set `SSG_ARCHIVE` to the downloaded clutch as shown in [Getting started](../getting-started/index.md#download-ssg). Use `.` as the entrypoint when working from the SSG checkout.
 
 ```sh
-"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" <build|check|serve> [options]
+"$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" <build|check|serve|mcp> [options]
 ```
 
 ## Commands
@@ -23,6 +23,8 @@ Validation reports independent content problems together, including multiple bro
 `serve` builds and publishes, then previews generated snapshots on `127.0.0.1`. Open the printed URL, which includes any configured deployment prefix. Ctrl-C stops the server. Without `--watch`, stop and restart after edits; a separate build does not update the active snapshot. Preview requires the installed HTTP/TCP clutches and matching native TCP library.
 
 `serve --watch` uses native filesystem events on macOS to rebuild automatically. Save bursts are debounced and builds run serially. A rebuild error keeps the last successful preview; fixing and saving the source triggers recovery. Refresh the browser after successful rebuilds. Output, staging, and backup directories are excluded. A lost/replaced watched root requires restarting preview; unsupported platforms fail explicitly.
+
+`mcp` builds the site in memory like `check`, never writes output, and answers Model Context Protocol requests on standard input and output, so an AI assistant can search and read the site's published pages. It prints nothing else to standard output. A site that fails to build is reported through the tools' replies. See the [MCP search server guide](../docs/mcp.md).
 
 ## Options
 

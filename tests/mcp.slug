@@ -1,0 +1,177 @@
+val test = import("slug.test")
+val json = import("slug.fmt.json")
+val strings = import("slug.string")
+val toml = import("slug.fmt.toml")
+val mcp = import("ssg.mcp")
+val tools = import("ssg.mcptools")
+val engine = import("ssg.searchengine")
+val io = import("ssg.io")
+val {each, map, range} = import("slug.std")
+
+val entry = fn(url:str, title:str, text:str, headings:list<str> = []):engine.Entry {
+    {source: "src$url", title: title, url: url, section: "Guides", description: "", headings: headings, text: text, secondary: false, last: false}
+}
+
+val backend = fn():mcp.Backend {
+    tools.backend(engine.build([
+        entry("/a/", "Alpha", "Alpha explains the first thing.", ["First"]),
+        entry("/b/", "Beta", strings.join(map([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], fn(n:num):str { "padding words here" }), " ") + " tail"),
+    ]))
+}
+
+val ask = fn(line:str):map<str, any|nil> {
+    val reply = mcp.handle(backend(), line)
+    match reply {
+        text:str => {
+            test.assertFalse(strings.contains(text, "\n"), "a reply is exactly one line")
+            json.parse(text) as map<str, any|nil>
+        }
+        _ => test.fail("expected a reply")
+    }
+}
+
+val call = fn(name:str, arguments:any|nil):map<str, any|nil> {
+    ask(json.stringify({jsonrpc: "2.0", id: 7, method: "tools/call", params: {name: name, arguments: arguments}}))
+}
+
+val resultOf = fn(reply:map<str, any|nil>):map<str, any|nil> {
+    match reply["result"] {
+        value:map => value as map<str, any|nil>
+        _ => test.fail("expected a result")
+    }
+}
+
+val textOf = fn(reply:map<str, any|nil>):str {
+    val content = (resultOf(reply)["content"] as list<{type:str, text:str}>)
+    content[0].text
+}
+
+val errorCode = fn(reply:map<str, any|nil>):num {
+    match reply["error"] {
+        value:map => (value as {code:num, message:str}).code
+        _ => test.fail("expected an error")
+    }
+}
+
+@test
+export val initializeNegotiatesTheVersionAndDeclaresTools = fn() {
+    val reply = ask('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{}}}')
+    test.assertEqual(reply["id"], 1)
+    val result = resultOf(reply)
+    test.assertEqual(result["protocolVersion"], "2024-11-05")
+    test.assertEqual((result["capabilities"] as {tools:{listChanged:bool}}).tools.listChanged, false)
+    test.assertEqual((result["serverInfo"] as {name:str, title:str, version:str}).name, "ssg")
+    val future = resultOf(ask('{"jsonrpc":"2.0","id":"x","method":"initialize","params":{"protocolVersion":"2031-01-01"}}'))
+    test.assertEqual(future["protocolVersion"], mcp.latest)
+    val bare = ask('{"jsonrpc":"2.0","id":2,"method":"initialize"}')
+    test.assertEqual(resultOf(bare)["protocolVersion"], mcp.latest)
+}
+
+@test
+export val identifiersKeepTheirType = fn() {
+    test.assertEqual(ask('{"jsonrpc":"2.0","id":"abc","method":"ping"}')["id"], "abc")
+    test.assertEqual(ask('{"jsonrpc":"2.0","id":0,"method":"ping"}')["id"], 0)
+    test.assertEqual(resultOf(ask('{"jsonrpc":"2.0","id":3,"method":"ping"}')), {})
+}
+
+@test
+export val notificationsGetNoReply = fn() {
+    test.assertEqual(mcp.handle(backend(), '{"jsonrpc":"2.0","method":"notifications/initialized"}'), nil)
+    test.assertEqual(mcp.handle(backend(), '{"jsonrpc":"2.0","method":"anything/unknown"}'), nil)
+    test.assertEqual(mcp.handle(backend(), '{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1}}'), nil)
+}
+
+@test
+export val malformedMessagesGetStandardErrors = fn() {
+    test.assertEqual(errorCode(ask("{not json")), -32700)
+    test.assertEqual(errorCode(ask("")), -32700)
+    test.assertEqual(errorCode(ask("[1,2]")), -32600)
+    test.assertEqual(errorCode(ask('"text"')), -32600)
+    test.assertEqual(errorCode(ask('{"jsonrpc":"2.0","id":1}')), -32600)
+    test.assertEqual(errorCode(ask('{"jsonrpc":"2.0","id":true,"method":"ping"}')), -32600)
+    test.assertEqual(errorCode(ask('{"jsonrpc":"2.0","id":1,"method":"resources/list"}')), -32601)
+    test.assertEqual(ask("{not json")["id"], nil)
+}
+
+val repeat = fn(piece:str, times:num):str { strings.join(map(range(0, times), fn(n:num):str { piece }), "") }
+
+@test
+export val oversizedLinesAreRefused = fn() {
+    val huge = repeat(repeat(" ", 1024), 1025)
+    test.assertEqual(errorCode(ask(huge + '{"jsonrpc":"2.0","id":1,"method":"ping"}')), -32600)
+    test.assertEqual(resultOf(ask(repeat(" ", 1000) + '{"jsonrpc":"2.0","id":1,"method":"ping"}')), {})
+}
+
+@test
+export val toolsListDescribesEveryTool = fn() {
+    val result = resultOf(ask('{"jsonrpc":"2.0","id":1,"method":"tools/list"}'))
+    val listed = result["tools"] as list<{name:str, description:str, inputSchema:{type:str, properties:map<str, any|nil>}}>
+    test.assertEqual(map(listed, fn(tool:{name:str, description:str, inputSchema:{type:str, properties:map<str, any|nil>}}):str { tool.name }), ["search_docs", "read_page", "list_pages"])
+    each(listed, fn(tool:{name:str, description:str, inputSchema:{type:str, properties:map<str, any|nil>}}) {
+        test.assertEqual(tool.inputSchema.type, "object")
+        test.assertTrue(len(tool.description) > 20)
+    })
+}
+
+@test
+export val searchReturnsRankedResultsAsText = fn() {
+    val reply = call("search_docs", {query: "alpha first"})
+    val result = resultOf(reply)
+    test.assertEqual(result["isError"], false)
+    val text = textOf(reply)
+    test.assertTrue(strings.startsWith(text, "1. Alpha (Guides) › First\n   /a/\n"))
+    test.assertEqual(textOf(call("search_docs", {query: "zzzz"})), "No pages match \"zzzz\".")
+}
+
+@test
+export val toolFailuresAreResultsNotProtocolErrors = fn() {
+    each([{query: ""}, {}, {query: 5}], fn(arguments:any|nil) {
+        val reply = call("search_docs", arguments)
+        test.assertEqual(resultOf(reply)["isError"], true)
+        test.assertEqual(reply["error"], nil)
+    })
+    val long = repeat("a", 600)
+    val tooLong = call("search_docs", {query: long})
+    test.assertEqual(resultOf(tooLong)["isError"], true)
+    test.assertTrue(strings.contains(textOf(tooLong), "exceeds"))
+    test.assertEqual(resultOf(call("read_page", {path: "/missing/"}))["isError"], true)
+    test.assertEqual(errorCode(call("no_such_tool", {})), -32602)
+    test.assertEqual(errorCode(ask('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{}}')), -32602)
+    test.assertEqual(errorCode(ask('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_pages","arguments":[]}}')), -32602)
+}
+
+@test
+export val readPageResolvesUrlsAndSourcePathsAndTruncates = fn() {
+    val byUrl = textOf(call("read_page", {path: "/a/"}))
+    test.assertTrue(strings.startsWith(byUrl, "# Alpha\nURL: /a/\nSource: src/a/\nHeadings: First\n"))
+    test.assertTrue(strings.endsWith(byUrl, "Alpha explains the first thing."))
+    test.assertEqual(textOf(call("read_page", {path: "/a"})), byUrl)
+    test.assertEqual(textOf(call("read_page", {path: "src/a/"})), byUrl)
+    val cut = textOf(call("read_page", {path: "/b/", max_chars: 20}))
+    test.assertTrue(strings.contains(cut, "[truncated:"))
+    test.assertEqual(resultOf(call("read_page", {path: "/b/", max_chars: -5}))["isError"], false)
+}
+
+@test
+export val listPagesFiltersBySection = fn() {
+    test.assertEqual(textOf(call("list_pages", {})), "2 page(s)\n/a/  Alpha (Guides)\n/b/  Beta (Guides)")
+    test.assertEqual(textOf(call("list_pages", {section: "guides"})), textOf(call("list_pages", {})))
+    test.assertEqual(textOf(call("list_pages", {section: "/b"})), "1 page(s)\n/b/  Beta (Guides)")
+    test.assertEqual(textOf(call("list_pages", {section: "nowhere"})), "0 page(s)\n")
+}
+
+@test
+export val unavailableBackendExplainsEveryCall = fn() {
+    val down = tools.unavailable("content/a.md: bad frontmatter")
+    val reply = json.parse(mcp.handle(down, '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_docs","arguments":{"query":"x"}}}') ?? "") as map<str, any|nil>
+    test.assertEqual(resultOf(reply)["isError"], true)
+    test.assertTrue(strings.contains(textOf(reply), "bad frontmatter"))
+    val listed = resultOf(json.parse(mcp.handle(down, '{"jsonrpc":"2.0","id":2,"method":"tools/list"}') ?? "") as map<str, any|nil>)
+    test.assertEqual(len(listed["tools"] as list<any|nil>), 3)
+}
+
+@test
+export val serverVersionMatchesTheProject = fn() {
+    val project = toml.parse(io.text("project.toml")) as map<str, any|nil>
+    test.assertEqual(project["version"], mcp.version)
+}

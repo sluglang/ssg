@@ -1,0 +1,105 @@
+// The Model Context Protocol over newline-delimited JSON-RPC (stdio transport).
+// `handle` is pure: one input line gives the reply line, or nil for a
+// notification, so protocol behavior is testable without a process.
+val json = import("slug.fmt.json")
+val {each} = import("slug.std")
+
+export val version = "0.4.0"
+export val latest = "2025-06-18"
+val supported = ["2025-06-18", "2025-03-26", "2024-11-05"]
+export val maxLine = 1048576
+
+export type Reply = {text:str, error:bool}
+export type Backend = {
+    instructions:str,
+    tools:list<any|nil>,
+    // Gives nil for a tool the backend does not have.
+    call:fn(str, map<str, any|nil>):Reply|nil,
+}
+
+val respond = fn(id:any|nil, result:any|nil):str {
+    json.stringify({jsonrpc: "2.0", id: id, result: result})
+}
+
+val failure = fn(id:any|nil, code:num, message:str):str {
+    json.stringify({jsonrpc: "2.0", id: id, error: {code: code, message: message}})
+}
+
+val decode = fn(line:str):{ok:bool, value:any|nil} {
+    defer onerror(error) { return {ok: false, value: nil} }
+    {ok: true, value: json.parse(line)}
+}
+
+val object = fn(value:any|nil):map<str, any|nil>|nil {
+    match value {
+        record:map => record as map<str, any|nil>
+        _ => nil
+    }
+}
+
+val initialize = fn(backend:Backend, id:any|nil, params:map<str, any|nil>):str {
+    val requested = match params["protocolVersion"] {
+        text:str => text
+        _ => ""
+    }
+    var chosen = latest
+    each(supported, fn(candidate:str) { if (candidate == requested) { chosen = candidate } })
+    respond(id, {
+        protocolVersion: chosen,
+        capabilities: {tools: {listChanged: false}},
+        serverInfo: {name: "ssg", title: "Slug Site Generator", version: version},
+        instructions: backend.instructions,
+    })
+}
+
+val callTool = fn(backend:Backend, id:any|nil, params:map<str, any|nil>):str {
+    val name = match params["name"] {
+        text:str => text
+        _ => return failure(id, -32602, "tools/call requires a string name")
+    }
+    val arguments = match params["arguments"] {
+        nil => {}
+        given:map => given as map<str, any|nil>
+        _ => return failure(id, -32602, "arguments must be an object")
+    }
+    val reply = backend.call(name, arguments)
+    match reply {
+        nil => failure(id, -32602, "unknown tool: $name")
+        found => respond(id, {content: [{type: "text", text: found.text}], isError: found.error})
+    }
+}
+
+val dispatch = fn(backend:Backend, request:map<str, any|nil>):str|nil {
+    val id = request["id"]
+    val method = request["method"]
+    val params = object(request["params"]) ?? {}
+    // A request without an id is a notification and never gets a reply.
+    val valid = match id {
+        nil => true
+        _:str => true
+        _:num => true
+        _ => false
+    }
+    if (!valid) { return failure(nil, -32600, "id must be a string or a number") }
+    match method {
+        name:str => {
+            if (id == nil) { return nil }
+            if (name == "initialize") { initialize(backend, id, params) }
+            else if (name == "ping") { respond(id, {}) }
+            else if (name == "tools/list") { respond(id, {tools: backend.tools}) }
+            else if (name == "tools/call") { callTool(backend, id, params) }
+            else { failure(id, -32601, "method not found: $name") }
+        }
+        _ => failure(id, -32600, "request requires a string method")
+    }
+}
+
+export val handle = fn(backend:Backend, line:str):str|nil {
+    if (len(line) > maxLine) { return failure(nil, -32600, "message exceeds $maxLine characters") }
+    val decoded = decode(line)
+    if (!decoded.ok) { return failure(nil, -32700, "parse error") }
+    match decoded.value {
+        request:map => dispatch(backend, request as map<str, any|nil>)
+        _ => failure(nil, -32600, "expected a JSON-RPC request object")
+    }
+}

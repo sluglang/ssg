@@ -1,0 +1,180 @@
+// The tools an MCP client gets for a built site: ranked search, reading one
+// page, and listing pages. Only pages the search index would list are visible.
+val strings = import("slug.string")
+val content = import("ssg.content")
+val inspection = import("ssg.inspection")
+val indexes = import("ssg.indexes")
+val mcp = import("ssg.mcp")
+val engine = import("ssg.searchengine")
+val paths = import("ssg.paths")
+val {each, map, find, sort} = import("slug.std")
+
+val defaultLimit = 8
+val maxLimit = 25
+val defaultChars = 20000
+val maxChars = 100000
+val maxListed = 500
+
+export val entries = fn(pages:list<content.Page>, analyses:map<str, inspection.Inspection>, placed:map<str, indexes.Place>, source:str):list<engine.Entry> {
+    val ordered = sort(indexes.eligible(pages, source), fn(a:content.Page, b:content.Page):bool {
+        val left = (placed[a.source] ?? {position: 0, section: "", secondary: false, last: false}).position
+        val right = (placed[b.source] ?? {position: 0, section: "", secondary: false, last: false}).position
+        if (left != right) { left < right } else { a.url < b.url }
+    })
+    var result:list<engine.Entry> = []
+    each(ordered, fn(page:content.Page) {
+        val inspected = analyses[page.source]
+        if (inspected != nil) {
+            val place = placed[page.source] ?? {position: 0, section: "", secondary: false, last: false}
+            result = result :+ {
+                source: page.source, title: page.title, url: page.url, section: place.section,
+                description: page.ownDescription, headings: inspected.headings, text: inspected.text,
+                secondary: place.secondary, last: place.last,
+            }
+        }
+    })
+    result
+}
+
+val tools:list<any|nil> = [
+    {
+        name: "search_docs",
+        description: "Search the site's pages. Ranked by relevance across titles, headings and text; the last word also matches as a prefix, \"quoted phrases\" must appear in order. Returns titles, URLs, the best heading and an excerpt.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                query: {type: "string", description: "Words to find; quote a phrase to require it."},
+                section: {type: "string", description: "Only pages in this section (its title) or under this URL prefix."},
+                limit: {type: "integer", description: "Most results to return (default 8, at most 25)."},
+            },
+            required: ["query"],
+        },
+        annotations: {title: "Search the site", readOnlyHint: true, openWorldHint: false},
+    },
+    {
+        name: "read_page",
+        description: "Read one page's text, including code blocks, by its URL path (as search_docs shows it) or its source path.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                path: {type: "string", description: "A page URL path such as /guide/start/, or a source path such as guide/start.md."},
+                max_chars: {type: "integer", description: "Truncate the text after this many characters (default 20000, at most 100000)."},
+            },
+            required: ["path"],
+        },
+        annotations: {title: "Read a page", readOnlyHint: true, openWorldHint: false},
+    },
+    {
+        name: "list_pages",
+        description: "List the site's pages in reading order with their sections.",
+        inputSchema: {
+            type: "object",
+            properties: {section: {type: "string", description: "Only pages in this section (its title) or under this URL prefix."}},
+        },
+        annotations: {title: "List pages", readOnlyHint: true, openWorldHint: false},
+    },
+]
+
+val text = fn(arguments:map<str, any|nil>, key:str):str|nil {
+    match arguments[key] {
+        value:str => value
+        _ => nil
+    }
+}
+
+val number = fn(arguments:map<str, any|nil>, key:str, fallback:num, low:num, high:num):num {
+    match arguments[key] {
+        value:num => if (value < low) { low } else if (value > high) { high } else { value }
+        _ => fallback
+    }
+}
+
+val problem = fn(message:str):mcp.Reply { {text: message, error: true} }
+
+val label = fn(entry:engine.Entry):str {
+    if (entry.section == "") { entry.title } else { "${entry.title} (${entry.section})" }
+}
+
+val search = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
+    val query = text(arguments, "query")
+    if (query == nil || strings.trim(query) == "") { return problem("search_docs requires a non-empty query string") }
+    val limit = number(arguments, "limit", defaultLimit, 1, maxLimit)
+    defer onerror(error) {
+        match error {
+            {type: "ssg.search", msg: message:str} => return problem(message)
+            _ => throw error
+        }
+    }
+    val hits = engine.query(index, query, {section: text(arguments, "section") ?? "", limit: limit})
+    if (len(hits) == 0) { return {text: "No pages match \"$query\".", error: false} }
+    var number = 0
+    val lines = map(hits, fn(hit:engine.Hit):str {
+        number = number + 1
+        val where = if (hit.heading == "") { "" } else { " › ${hit.heading}" }
+        "$number. ${label(hit.entry)}$where\n   ${hit.entry.url}\n   ${hit.excerpt}"
+    })
+    val note = if (hits[0].mode == "any") { "No page has every word; showing pages with some of them.\n\n" } else { "" }
+    {text: note + strings.join(lines, "\n\n"), error: false}
+}
+
+val read = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
+    val path = text(arguments, "path")
+    if (path == nil || strings.trim(path) == "") { return problem("read_page requires a path string") }
+    val wanted = strings.trim(path)
+    val withSlash = if (strings.endsWith(wanted, "/")) { wanted } else { wanted + "/" }
+    val doc = find(index.docs, fn(candidate:engine.Doc):bool {
+        candidate.entry.url == wanted || candidate.entry.url == withSlash || candidate.entry.source == wanted
+    })
+    if (doc == nil) { return problem("No page at $wanted. Use search_docs or list_pages to find a path.") }
+    val limit = number(arguments, "max_chars", defaultChars, 1, maxChars)
+    val body = doc.entry.text
+    val shown = if (len(body) > limit) { body[0:limit] + "\n[truncated: ${len(body) - limit} more characters]" } else { body }
+    val outline = if (len(doc.entry.headings) == 0) { "" } else { "Headings: " + strings.join(doc.entry.headings, " | ") + "\n" }
+    {text: "# ${doc.entry.title}\nURL: ${doc.entry.url}\nSource: ${doc.entry.source}\n$outline\n$shown", error: false}
+}
+
+val list = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
+    val section = strings.lower(strings.trim(text(arguments, "section") ?? ""))
+    var lines:list<str> = []
+    var shown = 0
+    var total = 0
+    each(index.docs, fn(doc:engine.Doc) {
+        val inside = section == "" || strings.lower(doc.entry.section) == section || strings.startsWith(doc.entry.url, section)
+        if (inside) {
+            total = total + 1
+            if (shown < maxListed) {
+                shown = shown + 1
+                lines = lines :+ "${doc.entry.url}  ${label(doc.entry)}"
+            }
+        }
+    })
+    val more = if (total > shown) { "\n[${total - shown} more pages not shown; narrow with section]" } else { "" }
+    {text: "$total page(s)\n" + strings.join(lines, "\n") + more, error: false}
+}
+
+val instructions = "Search and read the pages of a generated static site. Use search_docs to find pages, read_page to read one in full, and list_pages to see what exists. Only published pages are available; drafts and hidden pages are not."
+
+export val backend = fn(index:engine.Index):mcp.Backend {
+    {
+        instructions: instructions,
+        tools: tools,
+        call: fn(name:str, arguments:map<str, any|nil>):mcp.Reply|nil {
+            if (name == "search_docs") { search(index, arguments) }
+            else if (name == "read_page") { read(index, arguments) }
+            else if (name == "list_pages") { list(index, arguments) }
+            else { nil }
+        },
+    }
+}
+
+// Every tool reports why the site could not be loaded, so the client can show
+// the cause: nothing but protocol lines may reach standard output.
+export val unavailable = fn(reason:str):mcp.Backend {
+    {
+        instructions: "The site could not be built, so no pages are available: " + reason,
+        tools: tools,
+        call: fn(name:str, arguments:map<str, any|nil>):mcp.Reply|nil {
+            if (name == "search_docs" || name == "read_page" || name == "list_pages") { problem("The site could not be built: $reason") } else { nil }
+        },
+    }
+}
