@@ -246,11 +246,11 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
 
 export val plan = fn(model:SiteModel):Plan { planWith(model, diagnostics.raise, {}) }
 
-export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:list<str>} {
+export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:list<str>, model:SiteModel} {
     val collector = diagnostics.collector()
     val prepared = diagnostics.capture(collector.report, fn() {
         val discovered = discoverWith(config, collector.report)
-        {plan: planWith(discovered.model, collector.report, discovered.invalid), warnings: discovered.model.warnings}
+        {plan: planWith(discovered.model, collector.report, discovered.invalid), warnings: discovered.model.warnings, model: discovered.model}
     })
     collector.finish()
     if (prepared == nil) { throw "site preparation produced no plan" }

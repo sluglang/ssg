@@ -260,6 +260,11 @@ Acceptance checks:
   - [x] Implement preparation and its filesystem/package tests in Slug, with a small script entrypoint and no Python theme helper.
   - [x] Verify complete website and Field Notes builds with a working installed Markdown module.
   - [x] Consume shared source paths directly without copied theme directories; keep only additions/overrides in the website.
+- [x] Add a standalone `mcp` command: stdio JSON-RPC server with ranked `search_docs`, `read_page`, and `list_pages`, built in memory without writing output.
+  - [x] Write the ranking engine in Slug (`searchengine.slug`): BM25 fields, stemming, last-word prefixes, phrases, section filter, excerpts.
+  - [x] Verify replies are flushed while stdin is open and stdout carries protocol lines only (`tests/check-mcp.py`).
+  - [ ] Return per-section hits with heading anchors (needs heading ids per section from `headings.Prepared`).
+  - [ ] Rebuild the served snapshot on source changes (`--watch`) and optionally serve over HTTP once the preview `Request` carries a body.
 - [ ] Add init without overwriting existing user files.
 - [ ] Integrate theme selection/vendoring with init, retaining a minimal default and preserving existing user files.
 - [ ] Add clean restricted to verified generator-owned output.
@@ -411,6 +416,7 @@ Run focused tests for changed behavior, followed by the application suite:
 node --test tests/search-client.test.js tests/code-copy.test.js tests/theme-nav.test.js
 python3 tests/check-preview.py
 python3 tests/check-watch.py
+python3 tests/check-mcp.py
 "$SLUG_HOME/bin/slug" . check --project examples/minimal
 "$SLUG_HOME/bin/slug" . check --project examples/documentation
 "$SLUG_HOME/bin/slug" . check --project examples/configured

@@ -1,0 +1,317 @@
+// Ranked full-text search over a built site: BM25 across title, headings and
+// description, and body fields, with light stemming, prefix matching on the last
+// term, quoted phrases, and excerpts around the densest cluster of matches.
+// The module is pure: it takes extracted page text and gives ranked hits.
+val strings = import("slug.string")
+val {each, filter, map, sort, reduce} = import("slug.std")
+
+export val maxQuery = 500
+export val maxTerms = 12
+export val maxPhrases = 4
+export val maxPages = 10000
+export val maxText = 4194304
+
+export type Entry = {
+    source:str, title:str, url:str, section:str, description:str, headings:list<str>, text:str,
+    secondary:bool, last:bool,
+}
+export type Counts = {title:num, meta:num, body:num}
+export type Tokens = {terms:list<str>, starts:list<num>, ends:list<num>}
+export type Doc = {
+    entry:Entry, data:bytes, title:list<str>, meta:list<str>, body:Tokens,
+    frequency:map<str, Counts>, length:Counts,
+}
+export type Index = {
+    docs:list<Doc>, documents:map<str, num>, vocabulary:list<str>, average:Counts, count:num,
+}
+export type Hit = {entry:Entry, score:num, excerpt:str, heading:str, mode:str}
+export type Options = {section:str, limit:num}
+
+val fail = fn(message:str):never {
+    throw Error(type = "ssg.search", code = "SSG-SEARCH-001", msg = message)
+}
+
+val wordByte = fn(b:num):bool {
+    (b >= 97 && b <= 122) || (b >= 65 && b <= 90) || (b >= 48 && b <= 57) || b >= 128
+}
+
+// Light stemming, applied to documents and queries alike so both agree.
+export val stem = fn(word:str):str {
+    val n = len(word)
+    if (n > 4 && strings.endsWith(word, "ies")) { word[0:n - 3] + "y" }
+    else if (n > 5 && strings.endsWith(word, "ing")) { word[0:n - 3] }
+    else if (n > 5 && strings.endsWith(word, "ed")) { word[0:n - 2] }
+    else if (n > 3 && strings.endsWith(word, "s") && !strings.endsWith(word, "ss") && !strings.endsWith(word, "us") && !strings.endsWith(word, "is")) { word[0:n - 1] }
+    else { word }
+}
+
+// Words are runs of ASCII letters and digits, and of non-ASCII bytes; offsets
+// are byte offsets, so a token boundary is always a valid UTF-8 boundary. The
+// punctuation and symbol blocks that prose uses (U+0080-U+00BF, U+2000-U+2FFF
+// and U+3000-U+303F, such as dashes, quotes, ellipses and arrows) separate words.
+val separatorWidth = fn(data:bytes, i:num):num {
+    val b = data[i]
+    if (b == 194) { 2 }
+    else if (b == 226) { 3 }
+    else if (b == 227 && i + 1 < len(data) && data[i + 1] == 128) { 3 }
+    else { 0 }
+}
+
+export val tokenize = fn(text:str):Tokens {
+    val data = strings.toBytes(strings.lower(text))
+    val n = len(data)
+    val scan = fn(i:num, start:num, terms:list<str>, starts:list<num>, ends:list<num>):Tokens {
+        if (i >= n) {
+            val stop = if (i > n) { n } else { i }
+            if (start >= 0) {
+                {terms: terms :+ stem(strings.fromBytes(data[start:stop])), starts: starts :+ start, ends: ends :+ stop}
+            } else { {terms: terms, starts: starts, ends: ends} }
+        } else if (separatorWidth(data, i) > 0) {
+            if (start >= 0) {
+                recur(i + separatorWidth(data, i), -1, terms :+ stem(strings.fromBytes(data[start:i])), starts :+ start, ends :+ i)
+            } else { recur(i + separatorWidth(data, i), -1, terms, starts, ends) }
+        } else if (wordByte(data[i])) {
+            recur(i + 1, if (start >= 0) { start } else { i }, terms, starts, ends)
+        } else if (start >= 0) {
+            recur(i + 1, -1, terms :+ stem(strings.fromBytes(data[start:i])), starts :+ start, ends :+ i)
+        } else { recur(i + 1, -1, terms, starts, ends) }
+    }
+    scan(0, -1, [], [], [])
+}
+
+// Natural logarithm for x >= 1, by halving then the atanh series.
+val ln = fn(x:num, halvings:num = 0):num {
+    if (x > 1.5) { recur(x / 2, halvings + 1) }
+    else {
+        val y = (x - 1) / (x + 1)
+        val y2 = y * y
+        val series = y * (1 + y2 / 3 + y2 * y2 / 5 + y2 * y2 * y2 / 7 + y2 * y2 * y2 * y2 / 9)
+        2 * series + halvings * 0.6931471805599453
+    }
+}
+
+val counts = fn(terms:list<str>):map<str, num> {
+    var result:map<str, num> = {}
+    each(terms, fn(term:str) { result = result + {[term]: (result[term] ?? 0) + 1} })
+    result
+}
+
+val zero:Counts = {title: 0, meta: 0, body: 0}
+
+export val build = fn(entries:list<Entry>):Index {
+    if (len(entries) > maxPages) { fail("search index exceeds $maxPages pages") }
+    var total = 0
+    var seen:map<str, num> = {}
+    var sums:Counts = zero
+    val docs = map(entries, fn(entry:Entry):Doc {
+        total = total + len(strings.toBytes(entry.text + entry.title + entry.description))
+        if (total > maxText) { fail("search source text exceeds $maxText bytes") }
+        val title = tokenize(entry.title).terms
+        val meta = tokenize(strings.join(entry.headings, "\n") + "\n" + entry.description).terms
+        val body = tokenize(entry.text)
+        val titleCounts = counts(title)
+        val metaCounts = counts(meta)
+        val bodyCounts = counts(body.terms)
+        var frequency:map<str, Counts> = {}
+        each(keys(titleCounts), fn(term:str) { frequency = frequency + {[term]: (frequency[term] ?? zero) + {title: titleCounts[term] ?? 0}} })
+        each(keys(metaCounts), fn(term:str) { frequency = frequency + {[term]: (frequency[term] ?? zero) + {meta: metaCounts[term] ?? 0}} })
+        each(keys(bodyCounts), fn(term:str) { frequency = frequency + {[term]: (frequency[term] ?? zero) + {body: bodyCounts[term] ?? 0}} })
+        each(keys(frequency), fn(term:str) { seen = seen + {[term]: (seen[term] ?? 0) + 1} })
+        val length:Counts = {title: len(title), meta: len(meta), body: len(body.terms)}
+        sums = {title: sums.title + length.title, meta: sums.meta + length.meta, body: sums.body + length.body}
+        {entry: entry, data: strings.toBytes(entry.text), title: title, meta: meta, body: body, frequency: frequency, length: length}
+    })
+    val n = if (len(docs) == 0) { 1 } else { len(docs) }
+    {
+        docs: docs, documents: seen, vocabulary: strings.sort(keys(seen)),
+        average: {title: max1(sums.title / n), meta: max1(sums.meta / n), body: max1(sums.body / n)},
+        count: len(docs),
+    }
+}
+
+val max1 = fn(value:num):num { if (value < 1) { 1 } else { value } }
+
+// A parsed query: required words, and quoted phrases that must appear in order.
+export type Query = {words:list<str>, phrases:list<list<str>>}
+
+export val parse = fn(text:str):Query {
+    if (len(text) > maxQuery) { fail("query exceeds $maxQuery characters") }
+    val pieces = strings.split(text, "\"")
+    var words:list<str> = []
+    var phrases:list<list<str>> = []
+    var index = 0
+    each(pieces, fn(piece:str) {
+        val terms = tokenize(piece).terms
+        // An unbalanced quote leaves its last piece unquoted.
+        val quoted = index % 2 == 1 && index < len(pieces) - 1
+        if (quoted && len(terms) > 1) { phrases = phrases :+ terms }
+        else { each(terms, fn(term:str) { if (len(words) < maxTerms) { words = words :+ term } }) }
+        index = index + 1
+    })
+    if (len(phrases) > maxPhrases) { fail("query has more than $maxPhrases phrases") }
+    {words: words, phrases: phrases}
+}
+
+type Alternative = {term:str, weight:num}
+
+val expand = fn(index:Index, term:str, prefix:bool):list<Alternative> {
+    var alternatives:list<Alternative> = if (index.documents[term] == nil) { [] } else { [{term: term, weight: 1}] }
+    if (prefix && len(term) >= 2) {
+        val extras = filter(index.vocabulary, fn(candidate:str):bool { candidate != term && strings.startsWith(candidate, term) })
+        var added = 0
+        each(extras, fn(candidate:str) {
+            if (added < 20) { alternatives = alternatives :+ {term: candidate, weight: 0.5}; added = added + 1 }
+        })
+    }
+    alternatives
+}
+
+val normalized = fn(count:num, length:num, average:num):num {
+    if (count == 0) { 0 } else { count * 2.2 / (count + 1.2 * (0.25 + 0.75 * length / average)) }
+}
+
+val inverse = fn(index:Index, term:str):num {
+    val df = index.documents[term] ?? 0
+    ln(1 + (index.count - df + 0.5) / (df + 0.5))
+}
+
+val hasRun = fn(terms:list<str>, phrase:list<str>):bool {
+    val width = len(phrase)
+    val at = fn(i:num):bool {
+        if (i + width > len(terms)) { false }
+        else if (terms[i:i + width] == phrase) { true }
+        else { recur(i + 1) }
+    }
+    at(0)
+}
+
+val sectionMatches = fn(doc:Doc, section:str):bool {
+    if (section == "") { true }
+    else {
+        val wanted = strings.lower(strings.trim(section))
+        strings.lower(doc.entry.section) == wanted || strings.startsWith(doc.entry.url, wanted)
+    }
+}
+
+val weightTitle = 5.0
+val weightMeta = 2.5
+val weightBody = 1.0
+
+val scoreGroup = fn(index:Index, doc:Doc, group:list<Alternative>):num {
+    reduce(group, 0, fn(sum:num, alternative:Alternative):num {
+        val seen = doc.frequency[alternative.term]
+        if (seen == nil) { sum }
+        else {
+            val field = weightTitle * normalized(seen.title, doc.length.title, index.average.title)
+                + weightMeta * normalized(seen.meta, doc.length.meta, index.average.meta)
+                + weightBody * normalized(seen.body, doc.length.body, index.average.body)
+            sum + alternative.weight * inverse(index, alternative.term) * field
+        }
+    })
+}
+
+val present = fn(doc:Doc, group:list<Alternative>):bool {
+    reduce(group, false, fn(found:bool, alternative:Alternative):bool { found || doc.frequency[alternative.term] != nil })
+}
+
+type Scored = {doc:Doc, score:num, matched:map<str, bool>, mode:str}
+
+val collapse = fn(text:str):str {
+    val spaced = strings.replace(strings.replace(strings.replace(text, "\n", " "), "\t", " "), "\r", " ")
+    val tighten = fn(value:str, rounds:num):str {
+        if (rounds == 0 || !strings.contains(value, "  ")) { value } else { recur(strings.replace(value, "  ", " "), rounds - 1) }
+    }
+    strings.trim(tighten(spaced, 8))
+}
+
+val windowTokens = 36
+val leadTokens = 6
+
+export val excerpt = fn(doc:Doc, matched:map<str, bool>):str {
+    val terms = doc.body.terms
+    val total = len(terms)
+    if (total == 0) { return collapse(doc.entry.description) }
+    var positions:list<num> = []
+    val collect = fn(at:num):nil {
+        if (at < total && len(positions) < 300) {
+            if (matched[terms[at]] == true) { positions = positions :+ at }
+            recur(at + 1)
+        }
+    }
+    collect(0)
+    val first = if (len(positions) == 0) { 0 } else {
+        var best = positions[0]
+        var bestCount = -1
+        each(positions, fn(position:num) {
+            val count = len(filter(positions, fn(other:num):bool { other >= position && other < position + windowTokens }))
+            if (count > bestCount) { best = position; bestCount = count }
+        })
+        best
+    }
+    val from = if (first > leadTokens) { first - leadTokens } else { 0 }
+    val to = if (from + windowTokens > total) { total - 1 } else { from + windowTokens - 1 }
+    val slice = strings.fromBytes(doc.data[doc.body.starts[from]:doc.body.ends[to]])
+    (if (from > 0) { "… " } else { "" }) + collapse(slice) + (if (to < total - 1) { " …" } else { "" })
+}
+
+val bestHeading = fn(doc:Doc, matched:map<str, bool>):str {
+    var best = ""
+    var bestCount = 0
+    each(doc.entry.headings, fn(heading:str) {
+        val seen = counts(tokenize(heading).terms)
+        val count = len(filter(keys(seen), fn(term:str):bool { matched[term] == true }))
+        if (count > bestCount) { best = heading; bestCount = count }
+    })
+    best
+}
+
+export val query = fn(index:Index, text:str, options:Options):list<Hit> {
+    val parsed = parse(text)
+    if (len(parsed.words) == 0 && len(parsed.phrases) == 0) { return [] }
+    val groups = map(parsed.words, fn(word:str):list<Alternative> {
+        expand(index, word, word == parsed.words[len(parsed.words) - 1] && len(parsed.phrases) == 0)
+    })
+    val candidates = filter(index.docs, fn(doc:Doc):bool {
+        sectionMatches(doc, options.section)
+            && reduce(parsed.phrases, true, fn(ok:bool, phrase:list<str>):bool {
+                ok && (hasRun(doc.title, phrase) || hasRun(doc.meta, phrase) || hasRun(doc.body.terms, phrase))
+            })
+    })
+    val evaluate = fn(doc:Doc, everything:bool):Scored|nil {
+        var hits = 0
+        var score:num = 0
+        var matched:map<str, bool> = {}
+        each(groups, fn(group:list<Alternative>) {
+            if (present(doc, group)) {
+                hits = hits + 1
+                score = score + scoreGroup(index, doc, group)
+                each(group, fn(alternative:Alternative) {
+                    if (doc.frequency[alternative.term] != nil) { matched = matched + {[alternative.term]: true} }
+                })
+            }
+        })
+        each(parsed.phrases, fn(phrase:list<str>) {
+            score = score + (if (hasRun(doc.title, phrase)) { 6.0 } else { 3.0 })
+            each(phrase, fn(term:str) {
+                matched = matched + {[term]: true}
+                score = score + scoreGroup(index, doc, [{term: term, weight: 1}])
+            })
+        })
+        val needed = if (everything) { len(groups) } else { 1 }
+        if (len(groups) > 0 && hits < needed) { nil }
+        else {
+            val factor = (if (doc.entry.secondary) { 0.6 } else { 1.0 }) * (if (doc.entry.last) { 0.85 } else { 1.0 })
+            {doc: doc, score: score * factor, matched: matched, mode: if (everything) { "all" } else { "any" }}
+        }
+    }
+    val strict = filter(map(candidates, fn(doc:Doc):Scored|nil { evaluate(doc, true) }), fn(item:Scored|nil):bool { item != nil }) as list<Scored>
+    val chosen = if (len(strict) > 0 || len(groups) < 2) { strict }
+        else { filter(map(candidates, fn(doc:Doc):Scored|nil { evaluate(doc, false) }), fn(item:Scored|nil):bool { item != nil }) as list<Scored> }
+    val ordered = sort(chosen, fn(a:Scored, b:Scored):bool {
+        if (a.score != b.score) { a.score > b.score } else { a.doc.entry.url < b.doc.entry.url }
+    })
+    val limit = if (options.limit < 1) { 1 } else { options.limit }
+    map(ordered[0:if (len(ordered) > limit) { limit } else { len(ordered) }], fn(item:Scored):Hit {
+        {entry: item.doc.entry, score: item.score, excerpt: excerpt(item.doc, item.matched), heading: bestHeading(item.doc, item.matched), mode: item.mode}
+    })
+}

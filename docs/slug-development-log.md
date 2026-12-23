@@ -2314,3 +2314,22 @@ byte-for-byte. The release checksum verified with `shasum -a 256 -c SHA256SUMS`.
   longer infer `T`. Resolution: explicit type arguments, `capture<Prepared>`.
 - Verified: `tests/all.slug` 212 passed; website check/build; Node client tests
   (23); `check-preview.py`; `check-watch.py`; `scripts/verify-website.py`.
+
+## MCP search server (2026-12-22)
+
+- Verified: `println` flushes each line, so a stdio server answers while stdin is
+  open; `slug.io.stdin.readLines` delivers lines as they arrive. The runtime has
+  no standard-error API (`print`/`println` only), so `mcp` cannot log: a site that
+  fails to build is reported through tool results instead. Suggestion for Slug:
+  an `eprintln`, or a stderr sink in `slug.io`.
+- `slug.math` has no logarithm; BM25's idf uses a small halving plus atanh-series
+  `ln` in `searchengine.slug`. Suggestion: add `log`/`exp`/`pow` to `slug.math`.
+- `value as T` is needed on `map` matches: a `record:map` arm has type
+  `map<any, any|nil>`, which is not assignable to `map<str, any|nil>` without
+  `as`. Caller error, not a defect.
+- Tokenizing costs about 5 microseconds per token (slice, `fromBytes`, stem);
+  appending to a list with `:+` was cheap in that loop (260k appends: 0.1 s).
+  The website (34 pages) starts in about 2.8 s, mostly the site build.
+- Not independently checked against the MCP specification pages in this session:
+  the protocol versions and message shapes come from memory of the 2025-06-18,
+  2025-03-26 and 2024-11-05 revisions. Verify against a real client before release.

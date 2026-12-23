@@ -12,6 +12,11 @@ val main = fn(args:list<str>):num {
     }
     val options = cli.parse(args)
     if (options.help) { println(cli.help); return 0 }
+    if (options.command == "mcp") {
+        // Standard output carries protocol lines only; print nothing else.
+        import("ssg.mcpserver").run(options.project, options.overrides)
+        return 0
+    }
     if (options.command == "init") {
         val initialize = import("ssg.initialize")
         val result = initialize.create(options.project, options.theme)

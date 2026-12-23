@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `mcp` serves a site's pages to an AI assistant over the Model Context Protocol
+  on standard input and output: `search_docs` ranks pages (BM25 over title,
+  headings and text, last-word prefixes, quoted phrases, section filter, excerpts
+  around the closest matches), `read_page` returns a page's text, and
+  `list_pages` lists them. It builds the site in memory like `check`, writes no
+  output, and exposes only the pages the search index lists. See `docs/mcp.md`.
+
 ## 0.4.0 - 2026-12-20
 
 - Require Slug v0.11.0, and re-pin its clutches. Sources use `Error(type = ...)`,
