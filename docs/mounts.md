@@ -37,7 +37,8 @@ override precedence. Explicit page routes still use the existing global
 `include` and `exclude` accept normalized relative file or directory names.
 Directory selectors include their descendants. Empty or absent include means
 all eligible files; exclude always wins. These are exact selectors, not glob
-patterns. Hidden entries are never discovered. Referenced local assets and
+patterns. Hidden entries are never discovered, but a mount's `path` may itself
+be in a hidden directory, such as `../.slug/docs`. Referenced local assets and
 section.toml files must be selected too. A configured mount explicitly authorizes
 reading that directory; symlinks and unsupported file kinds are rejected during
 the scan, even when a file would not match the include list. Excluded directories

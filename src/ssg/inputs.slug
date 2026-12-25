@@ -1,0 +1,39 @@
+// Everything a build reads, to tell whether a rebuild would differ.
+val fs = import("slug.io.fs")
+val config = import("ssg.config")
+val io = import("ssg.io")
+val sources = import("ssg.sources")
+val {each} = import("slug.std")
+
+// Compare relevant input state on invalidation, including bytes, not just mtimes.
+// Oversized files cannot be consumed by this generator; retain their metadata
+// without imposing a new size restriction on otherwise ignored content files.
+export val snapshot = fn(settings:config.SiteConfig):map<str, any|nil> {
+    var state:map<str, any|nil> = {settings: settings}
+    val record = fn(file:str) {
+        io.safe(file)
+        val info = fs.stat(file)
+        state = state + {[file]: if (info != nil && info.kind == "file" && info.size <= 8388608) {
+            io.read(file, 8388608)
+        } else { info }}
+    }
+    record(settings.source)
+    val inventory = sources.scan(settings)
+    state = state + {"<content-directories>": inventory.directories}
+    each(inventory.files, fn(file:str) {
+        val origin = inventory.origins[file]
+        if (origin != nil) { record(origin) }
+    })
+    val themeRoots:list<str> = if (settings.theme != nil) { [settings.theme.root] } else { [] }
+    each([settings.assets, settings.templates, settings.data] + themeRoots, fn(root:str) {
+        io.safe(root)
+        val info = fs.stat(root)
+        if (info == nil) { state = state + {[root]: nil} }
+        else {
+            val tree = io.scan(root, if (root == settings.content) { settings.excluded } else { [] })
+            state = state + {[root + "/<directories>"]: tree.directories}
+            each(tree.files, fn(file:str) { record(fs.join([root, file])) })
+        }
+    })
+    state
+}

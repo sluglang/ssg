@@ -171,7 +171,7 @@ export val backend = fn(index:engine.Index):mcp.Backend {
 // the cause: nothing but protocol lines may reach standard output.
 export val unavailable = fn(reason:str):mcp.Backend {
     {
-        instructions: "The site could not be built, so no pages are available: " + reason,
+        instructions: "The site does not build, so no pages are available until it is fixed: " + reason,
         tools: tools,
         call: fn(name:str, arguments:map<str, any|nil>):mcp.Reply|nil {
             if (name == "search_docs" || name == "read_page" || name == "list_pages") { problem("The site could not be built: $reason") } else { nil }

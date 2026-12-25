@@ -122,6 +122,17 @@ export val excludedDocumentsAndAssetsRemainUnavailable = fn() {
 }
 
 @test
+export val mountPathMayBeInAHiddenDirectory = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/.slug/docs/dep/README.md", "# Dependency")
+    io.write(root + "/site/index.md", "# Home")
+    io.write(root + "/site/site.toml", "[content]\nreadme_index = true\nmounts = [{ path = \"../.slug/docs\", prefix = \"deps\" }]\n")
+    site.build(root + "/site")
+    test.assertTrue(fs.stat(root + "/site/dist/deps/dep/index.html") != nil)
+}
+
+@test
 export val mountWatchFingerprintsSelectedSourcesAndPrunesOutput = fn() {
     val root = temporaryProject()
     defer { fs.removeAll(root) }
