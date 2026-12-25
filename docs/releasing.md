@@ -1,7 +1,7 @@
 # Release SSG
 
-SSG 0.5.0 is distributed as `ssg-0.5.0.clutch`, a runnable Slug archive, with the
-`slug-docs` theme as `slug-docs-0.5.0.ssg-theme`, which a site names in
+SSG 0.5.1 is distributed as `ssg-0.5.1.clutch`, a runnable Slug archive, with the
+`slug-docs` theme as `slug-docs-0.5.1.ssg-theme`, which a site names in
 `[theme] url`. The
 full Slug 0.11.2 release runs it on supported POSIX systems. The archive
 contains SSG modules, built-in assets, and dependency pins. Slug fetches the
@@ -27,21 +27,21 @@ pass.
 
 ## Review and publish
 
-1. Review the [0.5.0 release notes](release-notes/0.5.0.md) and the
-   changelog. Move the Unreleased entries into a dated 0.5.0 section when
+1. Review the [0.5.1 release notes](release-notes/0.5.1.md) and the
+   changelog. Move the Unreleased entries into a dated 0.5.1 section when
    finalizing the release.
-2. Tag the reviewed release commit `v0.5.0` and push the tag. Pack from that
-   commit, then attach `dist/release/ssg-0.5.0.clutch`,
-   `dist/release/slug-docs-0.5.0.ssg-theme`, and `dist/release/SHA256SUMS` to a GitHub release draft. Keep the generated
+2. Tag the reviewed release commit `v0.5.1` and push the tag. Pack from that
+   commit, then attach `dist/release/ssg-0.5.1.clutch`,
+   `dist/release/slug-docs-0.5.1.ssg-theme`, and `dist/release/SHA256SUMS` to a GitHub release draft. Keep the generated
    files out of Git.
 3. Verify the download after publishing. Run these commands from a directory
    outside the SSG checkout:
 
    ```sh
-   release=https://github.com/sluglang/ssg/releases/download/v0.5.0
-   curl --fail --location --remote-name "$release/ssg-0.5.0.clutch"
-   curl --fail --location --remote-name "$release/slug-docs-0.5.0.ssg-theme"
+   release=https://github.com/sluglang/ssg/releases/download/v0.5.1
+   curl --fail --location --remote-name "$release/ssg-0.5.1.clutch"
+   curl --fail --location --remote-name "$release/slug-docs-0.5.1.ssg-theme"
    curl --fail --location --remote-name "$release/SHA256SUMS"
    shasum -a 256 -c SHA256SUMS
-   "$SLUG_HOME/bin/slug" ./ssg-0.5.0.clutch --help
+   "$SLUG_HOME/bin/slug" ./ssg-0.5.1.clutch --help
    ```

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-25
+
 - `--mounts <file>` adds content mounts from another TOML file, without editing
   `site.toml`. Broken links in them are warnings, and their README.md files are
   their indexes.
