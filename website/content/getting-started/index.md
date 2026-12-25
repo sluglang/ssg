@@ -14,10 +14,10 @@ Use the full [Slug v0.9.0 release](https://github.com/sluglang/slug-rs/releases/
 
 ## Download SSG
 
-Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands download 0.4.0. Run them from a directory where you want to keep the archive and create your site:
+Choose an archive from the [SSG releases](https://github.com/sluglang/ssg/releases). These commands download 0.5.0. Run them from a directory where you want to keep the archive and create your site:
 
 ```sh
-version=0.4.0
+version=0.5.0
 SSG_ARCHIVE="./ssg-$version.clutch"
 curl --fail --location --output "$SSG_ARCHIVE" \
   "https://github.com/sluglang/ssg/releases/download/v$version/ssg-$version.clutch"

@@ -1,34 +1,34 @@
 name = "ssg"
-version = "0.4.0"
+version = "0.5.0"
 
 [dependencies.slug-core]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-core-0.11.0.clutch"
-sha256 = "7ae3989034f9191fdcc8fa66d9ac271db5b75f91b9cc3734dbad8eb2f4e64724"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-core-0.11.2.clutch"
+sha256 = "bc09e6da0e3f20d9d9841bb5207c7a83b110d3759aff810df55a39591080e3dc"
 
 [dependencies.slug-crypto]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-crypto-0.11.0.clutch"
-sha256 = "b0dcf69679930da5f1a40e29aed7379b2420a9cac87ff11d6f48b1f9d602ea75"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-crypto-0.11.2.clutch"
+sha256 = "335a54b906733ba835cc1efb56417301d9c86b07f646a59d8011cb2b94e3d9f6"
 
 [dependencies.slug-io-fs]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-io-fs-0.11.0.clutch"
-sha256 = "8cdec8585dea8adca8948c76a34d82a92791bad33f96fc886ba5eba5c97eed2b"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-io-fs-0.11.2.clutch"
+sha256 = "e7643273f4e9793bb943f884d55fc1d6e505161f556981538b088e76454c4f83"
 
 [dependencies.slug-net-http]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-net-http-0.11.0.clutch"
-sha256 = "5c782436a2a7b77df60bcd3d39c3b8f034fed4ecc3de4f8b64d1d9d2e517139a"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-net-http-0.11.2.clutch"
+sha256 = "680deb5350191b8fc0ca4af52d1640892dcd7787d3e686b66bc8d9adb4cb242b"
 
 [dependencies.slug-net-tcp]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-net-tcp-0.11.0.clutch"
-sha256 = "ed5a682314c889360467d28f764aab96308ed0c7b9f5c419b5cd6311d8de2f4e"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-net-tcp-0.11.2.clutch"
+sha256 = "6c9bc28d282c39a98bb3b438a812eb8f2b9e58347b25cffe19e05c497ed152b4"
 
 [dependencies.slug-text-markdown]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-text-markdown-0.11.0.clutch"
-sha256 = "39d7e894a285f3da2ce0b4e772ee55f1392798912a3bb9ba3e8d9eb31b193c58"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-text-markdown-0.11.2.clutch"
+sha256 = "a34414bbbf06e654d0c8eaeb0748495df4a0e4b1d7be030c5a582c23fe57e8d5"
 
 [dependencies.slug-text-mustache]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-text-mustache-0.11.0.clutch"
-sha256 = "ab0c0698bdd5e95988b9b4e08b3fce1e7c07340846799d0d39b83ecc45ccf4d6"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-text-mustache-0.11.2.clutch"
+sha256 = "6aa4f03c48ce4380b90cb2936c9b7f945ce4bab31a7f91994dd1f481d096cb7e"
 
 [dependencies.slug-net-fetch]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-net-fetch-0.11.0.clutch"
-sha256 = "b4060f9b7d6e4527e5fec177b6d06939cbfa0d1642e072129967dfed95ec25a5"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-net-fetch-0.11.2.clutch"
+sha256 = "5bd0980452d1951d68723c43095f020938e62e532c662df63e0d826360a2458f"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-25
+
+- Require Slug v0.11.2, and re-pin its clutches.
 - `mcp` picks up edits without a restart, rebuilding before it answers a tool
   call if the site's inputs changed. While the site does not build, it answers
   from the last pages that did and gives the reason.
