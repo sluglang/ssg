@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `mcp` picks up edits without a restart, rebuilding before it answers a tool
+  call if the site's inputs changed. While the site does not build, it answers
+  from the last pages that did and gives the reason.
 - `mcp` serves a site's pages to an AI assistant over the Model Context Protocol
   on standard input and output: `search_docs` ranks pages (BM25 over title,
   headings and text, last-word prefixes, quoted phrases, section filter, excerpts

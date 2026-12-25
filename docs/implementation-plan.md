@@ -262,6 +262,7 @@ Acceptance checks:
   - [x] Consume shared source paths directly without copied theme directories; keep only additions/overrides in the website.
 - [x] Add a standalone `mcp` command: stdio JSON-RPC server with ranked `search_docs`, `read_page`, and `list_pages`, built in memory without writing output.
   - [x] Write the ranking engine in Slug (`searchengine.slug`): BM25 fields, stemming, last-word prefixes, phrases, section filter, excerpts.
+  - [x] Pick up edits without a restart, keeping the last good pages while the site does not build.
   - [x] Verify replies are flushed while stdin is open and stdout carries protocol lines only (`tests/check-mcp.py`).
   - [ ] Return per-section hits with heading anchors (needs heading ids per section from `headings.Prepared`).
   - [ ] Rebuild the served snapshot on source changes (`--watch`) and optionally serve over HTTP once the preview `Request` carries a body.

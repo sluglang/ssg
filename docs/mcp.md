@@ -19,7 +19,12 @@ as they do for `check`. `--port` and `--watch` are not accepted.
 
 ## What it serves
 
-The server reads the site once at startup, so restart it after editing content.
+Edits are picked up without a restart. Before answering a tool call the server
+reads the build's inputs, and rebuilds if any of them changed, so the call
+after an edit takes as long as a build. This needs no filesystem watcher, and
+works when a mounted directory is replaced as a whole. While the site does not
+build, the tools answer from the last pages that did, and say why it fails.
+
 It never writes the output directory, and it does not need one. The pages are
 those the search index lists: draft and hidden pages and aliases are left out,
 even with `--drafts`. Text comes from the same extraction as `page.text`, so
@@ -72,7 +77,7 @@ not exceed 1 MiB. Failures of a tool, such as an unknown page, are results with
 
 Slug has no standard-error stream, so a site that fails to build does not print
 its diagnostics. The server starts anyway, and every tool call returns the build
-errors with `isError` set. Fix the site and restart.
+errors with `isError` set, until the site is fixed.
 
 ## Verification
 

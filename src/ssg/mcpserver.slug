@@ -2,6 +2,8 @@
 // standard output: Slug has no standard-error API, so a site that cannot be
 // built is reported by every tool call instead of being printed.
 val channels = import("slug.channel")
+val config = import("ssg.config")
+val inputs = import("ssg.inputs")
 val stdin = import("slug.io.stdin")
 val strings = import("slug.string")
 val diagnostics = import("ssg.diagnostics")
@@ -13,16 +15,55 @@ val site = import("ssg.site")
 val tools = import("ssg.mcptools")
 
 // Builds the site in memory, exactly as `check` does, and indexes its pages.
-export val load = fn(project:str, overrides:map<str, any|nil>):mcp.Backend {
-    defer onerror(error) {
-        val lines = diagnostics.messages(error) ?? ["$error"]
-        return tools.unavailable(strings.join(lines, "; "))
-    }
-    val prepared = site.prepare(site.load(project, overrides))
+val build = fn(settings:config.SiteConfig):mcp.Backend {
+    val prepared = site.prepare(settings)
     val model = prepared.model
     val tree = navigation.build(model.pages, model.sections)
     val placed = indexes.places(tree, model.sections, model.pages)
     tools.backend(engine.build(tools.entries(model.pages, prepared.plan.analysis, placed, model.config.source)))
+}
+
+val reason = fn(error:any|nil):str {
+    strings.join(diagnostics.messages(error) ?? ["$error"], "; ")
+}
+
+// Serves the site as it is now: before answering a tool call, rebuilds if
+// anything the build reads has changed. Looking is portable and needs no
+// watcher, and a directory replaced whole is no different from an edit. While
+// the site does not build, the last pages that did are served with the reason.
+export val load = fn(project:str, overrides:map<str, any|nil>):mcp.Backend {
+    var built:mcp.Backend|nil = nil
+    var seen:map<str, any|nil>|nil = nil
+    var failure = ""
+    val refresh = fn():nil {
+        defer onerror(error) {
+            failure = reason(error)
+            // Try again next time: the cause may not be among the inputs.
+            seen = nil
+            return nil
+        }
+        val settings = site.load(project, overrides)
+        val current = inputs.snapshot(settings)
+        if (current == seen) { return nil }
+        built = build(settings)
+        seen = current
+        failure = ""
+        nil
+    }
+    refresh()
+    val first = built ?? tools.unavailable(failure)
+    {
+        instructions: first.instructions,
+        tools: first.tools,
+        call: fn(name:str, arguments:map<str, any|nil>):mcp.Reply|nil {
+            refresh()
+            val last = built
+            if (last == nil) { return tools.unavailable(failure).call(name, arguments) }
+            val reply = last.call(name, arguments)
+            if (reply == nil || failure == "") { return reply }
+            {text: "The site does not build now, so these are the pages as last built: $failure\n\n${reply.text}", error: reply.error}
+        },
+    }
 }
 
 export val serve = fn(backend:mcp.Backend):nil {

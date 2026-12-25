@@ -93,6 +93,52 @@ def healthy():
         assert not (root / "dist").exists(), "mcp must not create the output directory"
 
 
+def edited():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(os.path.realpath(directory))
+        project = root / "website"
+        populate(project)
+        deps = root / ".slug/docs/dep"
+        deps.mkdir(parents=True)
+        (deps / "README.md").write_text("# Dependency\n\nAbout the axolotl.\n")
+        (project / "site.toml").write_text(
+            '[content]\nmounts = [{ path = "../.slug/docs", prefix = "deps" }]\n')
+        session = Session(project)
+        session.request("initialize", {"protocolVersion": "2025-06-18"})
+
+        def found(query, path):
+            error, text = session.tool("search_docs", query=query)
+            assert not error, text
+            return path in text
+
+        assert found("axolotl", "/deps/dep/")
+        assert not found("narwhal", "/guide/start/")
+        page = project / "content/guide/start.md"
+        page.write_text("# Getting started\n\nAbout the narwhal.\n")
+        assert found("narwhal", "/guide/start/"), "an edit must be picked up"
+        (project / "content/new.md").write_text("# New\n\nAbout the okapi.\n")
+        assert found("okapi", "/new/")
+        (project / "content/new.md").unlink()
+        assert not found("okapi", "/new/")
+        # Replaced whole, as `slug deps fetch` does.
+        staged = root / ".slug/docs.new/dep"
+        staged.mkdir(parents=True)
+        (staged / "README.md").write_text("# Dependency\n\nAbout the pangolin.\n")
+        os.rename(root / ".slug/docs", root / "old")
+        error, text = session.tool("search_docs", query="axolotl")
+        assert "does not build now" in text and "/deps/dep/" in text, text
+        os.rename(root / ".slug/docs.new", root / ".slug/docs")
+        assert found("pangolin", "/deps/dep/") and not found("axolotl", "/deps/dep/")
+        config = (project / "site.toml").read_text()
+        (project / "site.toml").write_text("[site\n")
+        error, text = session.tool("read_page", path="/guide/start/")
+        assert not error and "does not build now" in text and "narwhal" in text, text
+        (project / "site.toml").write_text(config)
+        error, text = session.tool("read_page", path="/guide/start/")
+        assert not error and "does not build" not in text, text
+        assert session.close() == 0
+
+
 def broken():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(os.path.realpath(directory))
@@ -102,10 +148,14 @@ def broken():
         assert session.request("initialize", {"protocolVersion": "2025-06-18"})["result"]
         error, text = session.tool("search_docs", query="widget")
         assert error and "could not be built" in text, text
+        (root / "site.toml").unlink()
+        error, text = session.tool("search_docs", query="widget")
+        assert not error and "/guide/start/" in text, "a fixed site must be served: " + text
         assert session.close() == 0
 
 
 if __name__ == "__main__":
     healthy()
+    edited()
     broken()
     print("mcp stdio checks passed")
