@@ -1,5 +1,5 @@
 # Marks the project root: modules resolve from src/ for entries and tests.
 
 [dependencies.slug-core]
-url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.0/slug-core-0.11.0.clutch"
-sha256 = "7ae3989034f9191fdcc8fa66d9ac271db5b75f91b9cc3734dbad8eb2f4e64724"
+url = "https://github.com/sluglang/slug-rs/releases/download/v0.11.2/slug-core-0.11.2.clutch"
+sha256 = "bc09e6da0e3f20d9d9841bb5207c7a83b110d3759aff810df55a39591080e3dc"
