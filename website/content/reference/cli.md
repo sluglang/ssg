@@ -32,6 +32,8 @@ Validation reports independent content problems together, including multiple bro
 |---|---|
 | --project directory | Project root; defaults to the working directory |
 | --config file | Project-relative TOML file; defaults to site.toml |
+| --mounts file | TOML file of further content mounts; their broken links are warnings and their README.md is their index |
+| --no-write | Preview from memory without touching the output directory (serve only) |
 | --output directory | Project-relative output override |
 | --source-url URL | Override the repository URL for configured content source roots |
 | --drafts | Include draft HTML for this build |

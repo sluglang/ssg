@@ -106,9 +106,9 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:s
     var publishedInputs:map<str, any|nil> = attempted
     val initial = site.prepare(settings)
     val first = initial.plan
-    site.write(first)
+    if (settings.publish) { site.write(first) }
     each(initial.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
-    report({kind: "built" as "built", pages: first.pages, output: settings.output, basePath: settings.site.base_path})
+    report({kind: "built" as "built", pages: first.pages, output: if (settings.publish) { settings.output } else { "in memory" }, basePath: settings.site.base_path})
     var lastError = ""
 
     preview.serve(first.entries, settings.site.base_path, port, stop, ready, fn(replace:preview.Replace, done:source<str>) {
@@ -134,13 +134,13 @@ export val serve = fn(project:str, overrides:map<str, any|nil>, port:num, stop:s
             val planned = prepared.plan
             val next = preview.handler(planned.entries, current.site.base_path)
             if (cancelled(done)) { return nil }
-            site.write(planned)
+            if (current.publish) { site.write(planned) }
             // Publication completes before the single atomic handler replacement.
             replace(next)
             publishedInputs = before
             lastError = ""
             each(prepared.warnings, fn(message:str) { report({kind: "warning" as "warning", message: message}) })
-            report({kind: "rebuilt" as "rebuilt", pages: planned.pages, output: current.output, basePath: current.site.base_path})
+            report({kind: "rebuilt" as "rebuilt", pages: planned.pages, output: if (current.publish) { current.output } else { "in memory" }, basePath: current.site.base_path})
             nil
         }
         val drain = fn(watcher:fs.Watcher):bool {

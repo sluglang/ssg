@@ -17,12 +17,17 @@ export type SiteConfig = {
     excluded:list<str>, warnings:list<str>, menus:menus.Definitions,
     theme:themes.Package|nil,
     mounts:list<Mount>, sourceLink:SourceLink|nil, readmeIndex:bool, collapseNavigation:bool,
+    // Whether this build may replace `output`.
+    publish:bool,
 }
 
 export type SiteMetadata = {title:str, language:str, description:str, url:str, base_path:str, powered_by:bool}
 
 export type SourceLink = {root:str, url:str}
-export type Mount = {root:str, prefix:str, include:list<str>, exclude:list<str>, sourceLink:SourceLink|nil}
+// An added mount comes from `--mounts`: documents the site's author may not have
+// written, such as a dependency's. Their broken links are warnings, and their
+// README.md is their index.
+export type Mount = {root:str, prefix:str, include:list<str>, exclude:list<str>, sourceLink:SourceLink|nil, added:bool}
 
 val table = fn(document:map<str, any|nil>, key:str, source:str):map<str, any|nil> {
     match document[key] {
@@ -158,10 +163,11 @@ val sourceLink = fn(raw:map<str, any|nil>, project:str, input:str, source:str, p
     {root: root, url: address.origin + address.base_path + "/"}
 }
 
-val mountSettings = fn(raw:map<str, any|nil>, root:str, source:str, override:str):list<Mount> {
+val mountSettings = fn(raw:map<str, any|nil>, root:str, source:str, override:str, added:bool = false):list<Mount> {
     known(raw, ["mounts", "source_root", "source_url", "readme_index"], source, "content.", true)
     val values = match raw.mounts { nil => []; values:list => values; _ => diagnostic.config(source, "content.mounts", "expected a list of inline tables") }
-    if (len(values) > 16) { diagnostic.config(source, "content.mounts", "at most 16 mounts are supported") }
+    val most = if (added) { 64 } else { 16 }
+    if (len(values) > most) { diagnostic.config(source, "content.mounts", "at most $most mounts are supported") }
     var result:list<Mount> = []
     each(values, fn(item:any|nil) {
         val property = "content.mounts[${len(result) + 1}]"
@@ -179,9 +185,27 @@ val mountSettings = fn(raw:map<str, any|nil>, root:str, source:str, override:str
         result = result :+ {root: input, prefix: prefix,
             include: selections(entry.include, source, property + ".include"),
             exclude: selections(entry.exclude, source, property + ".exclude"),
-            sourceLink: sourceLink(entry, root, input, source, property + ".", override)}
+            sourceLink: sourceLink(entry, root, input, source, property + ".", override), added: added}
     })
     result
+}
+
+// The mounts listed in the file `--mounts` names, as `[content] mounts` lists
+// them; their paths are project-relative or absolute too.
+val addedMounts = fn(root:str, value:str, override:str):list<Mount> {
+    if (value == "") { return [] }
+    val file = resolveInputPath(root, value, "CLI/API", "mounts")
+    io.safe(file)
+    val info = fs.stat(file)
+    if (info == nil || info.kind != "file") { diagnostic.config(file, "mounts", "expected a regular TOML file") }
+    val raw = parseFile(file)
+    known(raw, ["mounts"], file, "", true)
+    mountSettings(raw, root, file, override, true)
+}
+
+// Whether the document at `origin` came from a mount that `--mounts` added.
+export val added = fn(settings:SiteConfig, origin:str):bool {
+    any(settings.mounts, fn(mount:Mount):bool { mount.added && inside(origin, mount.root) })
 }
 
 val directory = fn(root:str, relativePath:str, source:str, property:str, required:bool):str {
@@ -234,7 +258,7 @@ export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteCo
     io.safe(root)
     val rootInfo = fs.stat(root)
     if (rootInfo == nil || rootInfo.kind != "directory") { paths.fail("project directory not found: $root") }
-    known(overrides, ["config", "output", "strict", "drafts", "source_url"], "CLI/API", "", true)
+    known(overrides, ["config", "output", "strict", "drafts", "source_url", "mounts", "write"], "CLI/API", "", true)
     val configName = relative(text(overrides, "config", "site.toml", "CLI/API"), "CLI/API", "config")
     val source = paths.normalize(fs.join([root, configName]))
     io.safe(source)
@@ -259,7 +283,8 @@ export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteCo
     var warnings = known(raw, ["site", "paths", "build", "defaults", "markdown", "features", "menus", "theme", "content"], source, "", strict)
     val contentTable = table(raw, "content", source)
     val sourceOverride = text(overrides, "source_url", "", "CLI/API")
-    val mounts = mountSettings(contentTable, root, source, sourceOverride)
+    val mounts = mountSettings(contentTable, root, source, sourceOverride) +
+        addedMounts(root, text(overrides, "mounts", "", "CLI/API"), sourceOverride)
     warnings = warnings + known(build, ["strict", "clean_urls", "drafts", "collapse_navigation"], source, "build.", strict)
     val cleanUrls = boolean(build, "clean_urls", true, source, "build.")
     val fileDrafts = boolean(build, "drafts", false, source, "build.")
@@ -366,5 +391,6 @@ export val load = fn(project:str = ".", overrides:map<str, any|nil> = {}):SiteCo
         theme: selectedTheme, mounts: mounts, sourceLink: localSourceLink,
         readmeIndex: boolean(contentTable, "readme_index", false, source, "content."),
         collapseNavigation: boolean(build, "collapse_navigation", false, source, "build."),
+        publish: boolean(overrides, "write", true, "CLI/API"),
     }
 }

@@ -42,7 +42,8 @@ export val load = fn(project:str, overrides:map<str, any|nil>):mcp.Backend {
             seen = nil
             return nil
         }
-        val settings = site.load(project, overrides)
+        // Nothing is written, so an output directory SSG does not own is no matter.
+        val settings = site.load(project, overrides + {write: false})
         val current = inputs.snapshot(settings)
         if (current == seen) { return nil }
         built = build(settings)

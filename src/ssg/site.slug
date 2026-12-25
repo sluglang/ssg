@@ -21,7 +21,7 @@ val templates = import("ssg.templates")
 val menus = import("ssg.menus")
 val data = import("ssg.data")
 val sources = import("ssg.sources")
-val {each, filter} = import("slug.std")
+val {each, filter, contains} = import("slug.std")
 
 val marker = ".ssg-output"
 val signature = "slug-site-generator v1\n"
@@ -52,7 +52,7 @@ val discoverWith = fn(config:configuration.SiteConfig, report:diagnostics.Report
                 nil => throw Error(type = "ssg.content", msg = "missing physical source for $source")
             }
             val page = diagnostics.capture(report, fn():content.Page {
-                if (config.readmeIndex && paths.basename(source) == "README.md") {
+                if (paths.basename(source) == "README.md" && (config.readmeIndex || configuration.added(config, origin))) {
                     val index = source[0:len(source) - len("README.md")] + "index.md"
                     val other = tree.origins[index]
                     if (other != nil) {
@@ -99,7 +99,7 @@ val owned = fn(directory:str):nil {
     }
 }
 
-val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:map<str, bool>):Plan {
+val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:map<str, bool>, warn:fn(str):nil):Plan {
     val config = model.config
     val basePath:str = config.site.base_path
     var assets:list<registry.Asset> = []
@@ -122,7 +122,7 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
     val generated = indexes.reservations(config.search, config.sitemap)
     // Validate known page/global destinations before parsing; local assets join below.
     registry.build(model.pages, assets, generated)
-    owned(config.output)
+    if (config.publish) { owned(config.output) }
     val themeData:data.Values = if (themeRoot == "") { {} } else {
         diagnostics.capture(report, fn() { data.load(themeRoot + "/data") }) ?? {}
     }
@@ -136,6 +136,17 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
         templates.prepare(config.templates, selections, if (themeRoot != "") { themeRoot + "/templates" } else { "" })
     })
     val navigationTree = navigation.build(model.pages, model.sections)
+    // A broken link in an added mount leaves the link as written and warns:
+    // the site's author cannot fix a dependency's documents.
+    val lenient:diagnostics.Reporter = fn(error:any|nil):nil {
+        match diagnostics.messages(error) {
+            lines:list<str> => { each(lines, warn); nil }
+            _ => throw error
+        }
+    }
+    val reporter = fn(page:content.Page):diagnostics.Reporter {
+        if (configuration.added(config, page.origin)) { lenient } else { report }
+    }
     var parsed:map<str, markdown.Document> = {}
     var outlines:map<str, headings.Prepared> = {}
     var anchors:headings.Catalog = {}
@@ -148,8 +159,8 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
         outlines = outlines + {[page.source]: outline}
         anchors = anchors + {[page.url]: outline.ids}
         parsed = parsed + {[page.source]: document}
-        val localAssets = diagnostics.capture(report, fn() {
-            markup.atSource(page.origin, fn() { links.assets(document, page, config.content, model.files, model.origins, report) })
+        val localAssets = diagnostics.capture(reporter(page), fn() {
+            markup.atSource(page.origin, fn() { links.assets(document, page, config.content, model.files, model.origins, reporter(page)) })
         }) ?? []
         each(localAssets, fn(asset:registry.Asset) {
             // A configured global root can share an identical source/destination.
@@ -192,8 +203,8 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
         if (document == nil) { return nil }
         val rewritten = diagnostics.capture(report, fn() {
             markup.atSource(page.origin, fn() {
-                val result = links.rewrite(document, page, routeRegistry, basePath, report, invalidSources)
-                if (config.headingIds) { headings.validate(result, page, anchors, report) }
+                val result = links.rewrite(document, page, routeRegistry, basePath, reporter(page), invalidSources)
+                if (config.headingIds) { headings.validate(result, page, anchors, reporter(page)) }
                 result
             })
         })
@@ -244,13 +255,19 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
     {config: config, entries: entries, pages: len(model.pages), registry: routeRegistry, menus: menuSet, data: dataValues, headings: anchors, analysis: analyses}
 }
 
-export val plan = fn(model:SiteModel):Plan { planWith(model, diagnostics.raise, {}) }
+export val plan = fn(model:SiteModel):Plan { planWith(model, diagnostics.raise, {}, fn(_:str):nil { nil }) }
 
 export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:list<str>, model:SiteModel} {
     val collector = diagnostics.collector()
     val prepared = diagnostics.capture(collector.report, fn() {
         val discovered = discoverWith(config, collector.report)
-        {plan: planWith(discovered.model, collector.report, discovered.invalid), warnings: discovered.model.warnings, model: discovered.model}
+        var found:list<str> = []
+        val warn = fn(line:str):nil {
+            if (!contains(found, line)) { found = found :+ line }
+            nil
+        }
+        val planned = planWith(discovered.model, collector.report, discovered.invalid, warn)
+        {plan: planned, warnings: discovered.model.warnings + found, model: discovered.model}
     })
     collector.finish()
     if (prepared == nil) { throw "site preparation produced no plan" }

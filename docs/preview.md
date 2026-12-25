@@ -6,6 +6,9 @@ Run from the SSG checkout with the existing full Slug installation:
 "$SLUG_HOME/bin/slug" . serve --project website
 ```
 
+`serve --no-write` builds into memory only: it neither writes the output
+directory nor requires SSG to own it. It works with `--watch`.
+
 `serve` validates, builds, and publishes the project through the same stages as
 `build`, then prints a loopback preview URL. Open that URL in a browser. The
 default port is 8000; `--port 0` chooses a free port and prints the actual URL.

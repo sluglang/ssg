@@ -132,6 +132,37 @@ export val mountPathMayBeInAHiddenDirectory = fn() {
     test.assertTrue(fs.stat(root + "/site/dist/deps/dep/index.html") != nil)
 }
 
+val addedProject = fn(root:str) {
+    io.write(root + "/site/index.md", "# Home")
+    io.write(root + "/deps/dep/README.md", "# Dependency\n\n[gone](missing.md) [top](other.md#nowhere) ![pic](no.png)")
+    io.write(root + "/deps/dep/other.md", "# Other")
+    io.write(root + "/added.toml", "mounts = [{ path = \"../deps\", prefix = \"added\" }]\n")
+}
+
+@test
+export val addedMountsWarnAboutBrokenLinksAndIndexReadme = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    addedProject(root)
+    val prepared = site.prepare(site.load(root + "/site", {mounts: "../added.toml"}))
+    test.assertEqual(len(prepared.warnings), 3)
+    site.write(prepared.plan)
+    test.assertTrue(fs.stat(root + "/site/dist/added/dep/index.html") != nil)
+    // The same documents listed by the site itself are its author's to fix.
+    io.write(root + "/site/site.toml", "[content]\nreadme_index = true\nmounts = [{ path = \"../deps\", prefix = \"added\" }]\n")
+    test.assertThrows(fn() { site.prepare(site.load(root + "/site")) }, "ssg.diagnostics")
+}
+
+@test
+export val anUnwrittenBuildLeavesAnyOutputDirectoryAlone = fn() {
+    val root = temporaryProject()
+    defer { fs.removeAll(root) }
+    io.write(root + "/site/index.md", "# Home")
+    io.write(root + "/site/dist/keep.txt", "mine")
+    test.assertThrows(fn() { site.prepare(site.load(root + "/site")) })
+    test.assertEqual(site.prepare(site.load(root + "/site", {write: false})).plan.pages, 1)
+}
+
 @test
 export val mountWatchFingerprintsSelectedSourcesAndPrunesOutput = fn() {
     val root = temporaryProject()

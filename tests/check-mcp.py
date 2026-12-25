@@ -16,9 +16,9 @@ runner = Path(os.environ["SLUG_HOME"]) / "bin/slug"
 
 
 class Session:
-    def __init__(self, root):
+    def __init__(self, root, *options):
         self.process = subprocess.Popen(
-            [str(runner), str(REPO), "mcp", "--project", str(root), "--drafts"],
+            [str(runner), str(REPO), "mcp", "--project", str(root), "--drafts", *options],
             cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1)
         self.next_id = 0
@@ -139,6 +139,24 @@ def edited():
         assert session.close() == 0
 
 
+def added():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(os.path.realpath(directory))
+        project = root / "website"
+        populate(project)
+        (root / "deps").mkdir()
+        (root / "deps/README.md").write_text("# Dependency\n\nAbout the axolotl. [gone](missing.md)\n")
+        (root / "added.toml").write_text('mounts = [{ path = "../deps", prefix = "dep" }]\n')
+        (project / "dist").mkdir()
+        (project / "dist/keep.txt").write_text("mine")
+        session = Session(project, "--mounts", "../added.toml")
+        session.request("initialize", {"protocolVersion": "2025-06-18"})
+        error, text = session.tool("search_docs", query="axolotl")
+        assert not error and "/dep/" in text, text
+        assert session.close() == 0
+        assert os.listdir(project / "dist") == ["keep.txt"]
+
+
 def broken():
     with tempfile.TemporaryDirectory() as directory:
         root = Path(os.path.realpath(directory))
@@ -157,5 +175,6 @@ def broken():
 if __name__ == "__main__":
     healthy()
     edited()
+    added()
     broken()
     print("mcp stdio checks passed")
