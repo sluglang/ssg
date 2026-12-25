@@ -17,6 +17,27 @@ slash. A mount can use parent components or an absolute path under the same
 rules as [shared themes](themes.md). All other input/output paths retain their
 existing containment rules. At most 16 mounts are allowed.
 
+## Add mounts from the command line
+
+`--mounts <file>` reads further mounts from a TOML file, so a tool can add
+documents to a site without editing its `site.toml`:
+
+```toml
+mounts = [
+    { path = "../.slug/docs", prefix = "deps" },
+]
+```
+
+The file takes the same entries as `[content] mounts`, at most 64, and their
+paths resolve from the project root, not from the file. The path given to
+`--mounts` does too. The site's author may not have written these documents, so:
+
+- a broken link, asset, or heading fragment in them is a warning, and the link
+  is left as written;
+- their `README.md` files are section indexes, whatever `readme_index` says.
+
+Every other error in them fails the build as usual.
+
 ## Merge a local landing page with mounted chapters
 
 ```text

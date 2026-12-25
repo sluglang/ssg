@@ -106,7 +106,7 @@ export val resolve = fn(document:frontmatter.SourceDocument, config:configuratio
     // Explicit routes do not relax the publishable source filename policy.
     paths.urlPath(document.source)
     val filename = paths.basename(document.source)
-    val readme = config.readmeIndex && filename == "README.md"
+    val readme = filename == "README.md" && (config.readmeIndex || configuration.added(config, source))
     val landing = filename == "index.md" || readme
     val routingSource = if (readme) { document.source[0:len(document.source) - len(filename)] + "index.md" } else { document.source }
     val routing = if (raw.url == nil) { routes.infer(routingSource, config.cleanUrls) }

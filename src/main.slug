@@ -63,9 +63,11 @@ val main = fn(args:list<str>):num {
     val prepared = site.prepare(config)
     each(prepared.warnings, fn(warning:str) { println("Warning: $warning") })
     val outputPlan = prepared.plan
-    if (options.command != "check") { site.write(outputPlan) }
+    val written = options.command != "check" && config.publish
+    if (written) { site.write(outputPlan) }
     val verb = if (options.command != "check") { "Built" } else { "Checked" }
-    println("$verb ${outputPlan.pages} page(s): ${outputPlan.config.output}")
+    val place = if (options.command == "check" || written) { outputPlan.config.output } else { "in memory" }
+    println("$verb ${outputPlan.pages} page(s): $place")
     if (options.command == "serve") {
         val preview = import("ssg.preview")
         val signal = import("slug.os.signal")

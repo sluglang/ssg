@@ -12,6 +12,10 @@ Use the downloaded .clutch archive as <app>, or . from the SSG checkout.
   --project <directory>   Project directory (default: .)
   --config <file>         Project-relative TOML file (default: site.toml)
   --output <directory>    Project-relative output override (default: dist)
+  --mounts <file>         TOML file of further content mounts, whose broken
+                          links are warnings and whose README.md is their index
+  --no-write              Preview from memory, leaving the output directory
+                          alone (serve only)
   --source-url <url>      Override the configured source-link base URLs
   --drafts                Include draft pages in this build
   --strict                Reject unknown configuration properties (default)
@@ -62,13 +66,18 @@ export val parse = fn(args:list<str>):Options {
             watch = true
             recur(i + 1)
         }
+        else if (option == "--no-write") {
+            if (command != "serve") { paths.fail("--no-write is only supported by serve") }
+            overrides = overrides + {write: false}
+            recur(i + 1)
+        }
         else if (option == "--drafts") {
             overrides = overrides + {drafts: true}
             recur(i + 1)
         } else if (option == "--strict" || option == "--no-strict") {
             overrides = overrides + {strict: option == "--strict"}
             recur(i + 1)
-        } else if (option == "--project" || option == "--config" || option == "--output" || option == "--source-url" || option == "--port" || option == "--theme") {
+        } else if (option == "--project" || option == "--config" || option == "--output" || option == "--source-url" || option == "--port" || option == "--theme" || option == "--mounts") {
             if (i + 1 == len(args) || paths.starts(args[i + 1], "--") || args[i + 1] == "") {
                 paths.fail("expected a value after $option")
             }
@@ -90,6 +99,7 @@ export val parse = fn(args:list<str>):Options {
             }
             else if (option == "--project") { project = value }
             else if (option == "--config") { overrides = overrides + {config: value} }
+            else if (option == "--mounts") { overrides = overrides + {mounts: value} }
             else if (option == "--source-url") { overrides = overrides + {source_url: value} }
             else { overrides = overrides + {output: value} }
             recur(i + 2)
