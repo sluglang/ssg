@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Builds are about twice as fast on a site with much navigation: its templates
+  are parsed once rather than for every item of every page.
+- `mcp` no longer renders page HTML, so it starts and picks up edits sooner. A
+  problem found only while rendering is reported by `check` and `build`, not by
+  `mcp`.
+
 ## 0.5.1 - 2026-12-25
 
 - `--mounts <file>` adds content mounts from another TOML file, without editing

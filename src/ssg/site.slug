@@ -99,7 +99,7 @@ val owned = fn(directory:str):nil {
     }
 }
 
-val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:map<str, bool>, warn:fn(str):nil):Plan {
+val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:map<str, bool>, warn:fn(str):nil, renderPages:bool = true):Plan {
     val config = model.config
     val basePath:str = config.site.base_path
     var assets:list<registry.Asset> = []
@@ -236,7 +236,7 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
         val bytes = diagnostics.capture(report, fn() { io.read(asset.source, 8388608) })
         if (bytes != nil) { entries = entries :+ {path: asset.output, content: bytes, source: asset.source} }
     })
-    if (catalog != nil) {
+    if (renderPages && catalog != nil) {
         each(model.pages, fn(page:content.Page) {
             val document = documents[page.source]
             if (document == nil) { return nil }
@@ -257,7 +257,9 @@ val planWith = fn(model:SiteModel, report:diagnostics.Reporter, invalidSources:m
 
 export val plan = fn(model:SiteModel):Plan { planWith(model, diagnostics.raise, {}, fn(_:str):nil { nil }) }
 
-export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:list<str>, model:SiteModel} {
+// Without `renderPages` the plan holds no page HTML, for a caller that reads
+// only the model and the analysis.
+export val prepare = fn(config:configuration.SiteConfig, renderPages:bool = true):{plan:Plan, warnings:list<str>, model:SiteModel} {
     val collector = diagnostics.collector()
     val prepared = diagnostics.capture(collector.report, fn() {
         val discovered = discoverWith(config, collector.report)
@@ -266,7 +268,7 @@ export val prepare = fn(config:configuration.SiteConfig):{plan:Plan, warnings:li
             if (!contains(found, line)) { found = found :+ line }
             nil
         }
-        val planned = planWith(discovered.model, collector.report, discovered.invalid, warn)
+        val planned = planWith(discovered.model, collector.report, discovered.invalid, warn, renderPages)
         {plan: planned, warnings: discovered.model.warnings + found, model: discovered.model}
     })
     collector.finish()

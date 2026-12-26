@@ -2333,3 +2333,11 @@ byte-for-byte. The release checksum verified with `shasum -a 256 -c SHA256SUMS`.
 - Not independently checked against the MCP specification pages in this session:
   the protocol versions and message shapes come from memory of the 2025-06-18,
   2025-03-26 and 2024-11-05 revisions. Verify against a real client before release.
+
+## Build and MCP startup time (2026-12-25)
+
+- `slug profile` on the Slug website (335 pages) put 62% of a build in the
+  navigation: `mustache.render` given a string parses it on every call, and the
+  item template was rendered per node per page. Parsing it once took the build
+  from 12.6 s to 6.6 s. Suggestion for `slug.text.mustache`: say this in the
+  documentation of `render`, or cache parsed strings.

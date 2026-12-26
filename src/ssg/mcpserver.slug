@@ -14,9 +14,10 @@ val navigation = import("ssg.navigation")
 val site = import("ssg.site")
 val tools = import("ssg.mcptools")
 
-// Builds the site in memory, exactly as `check` does, and indexes its pages.
+// Builds the site in memory as `check` does, less the page HTML, which search
+// does not read, and indexes its pages.
 val build = fn(settings:config.SiteConfig):mcp.Backend {
-    val prepared = site.prepare(settings)
+    val prepared = site.prepare(settings, false)
     val model = prepared.model
     val tree = navigation.build(model.pages, model.sections)
     val placed = indexes.places(tree, model.sections, model.pages)

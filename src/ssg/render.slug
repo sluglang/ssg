@@ -17,13 +17,17 @@ val {each} = import("slug.std")
 export val stylesheet:str = resources.stylesheet
 export val title = fn(source:str, markdownSource:str):str { content.title(source, markdownSource) }
 
+// Parsed once: the navigation renders these for every item of every page.
+val navigationItem = mustache.parse(resources.navigationItem)
+val navigationDetails = mustache.parse(resources.navigationDetails)
+
 val navigationHtml = fn(nodes:list<navigation.Node>, collapse:bool):str {
     if (len(nodes) == 0) { return "" }
     var html = ""
     each(nodes, fn(node:navigation.Node) {
         val collapsed = collapse && node.kind == "section" && !node.active && !node.ancestor
         val children = if (collapsed && node.has_page) { "" } else { navigationHtml(node.children, collapse) }
-        val template = if (collapsed && !node.has_page) { resources.navigationDetails } else { resources.navigationItem }
+        val template = if (collapsed && !node.has_page) { navigationDetails } else { navigationItem }
         val item = mustache.render(template, {
             title: node.title, url: node.url, has_page: node.has_page,
             active: node.active, ancestor: node.ancestor, children_html: children,
