@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.3 - 2026-12-26
+
 - `mcp`: `read_page` takes a `heading` and returns only that section, so a long
   page no longer has to be read whole.
 
