@@ -4,7 +4,7 @@
 val json = import("slug.fmt.json")
 val {each} = import("slug.std")
 
-export val version = "0.5.1"
+export val version = "0.5.2"
 export val latest = "2025-06-18"
 val supported = ["2025-06-18", "2025-03-26", "2024-11-05"]
 export val maxLine = 1048576
