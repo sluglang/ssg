@@ -6,6 +6,9 @@ val mcp = import("ssg.mcp")
 val tools = import("ssg.mcptools")
 val engine = import("ssg.searchengine")
 val io = import("ssg.io")
+val fs = import("slug.io.fs")
+val site = import("ssg.site")
+val support = import("support")
 val {each, map, range} = import("slug.std")
 
 val entry = fn(url:str, title:str, text:str, headings:list<str> = []):engine.Entry {
@@ -174,4 +177,24 @@ export val unavailableBackendExplainsEveryCall = fn() {
 export val serverVersionMatchesTheProject = fn() {
     val project = toml.parse(io.text("project.toml")) as map<str, any|nil>
     test.assertEqual(project["version"], mcp.version)
+}
+
+@test
+export val preparingWithoutRenderingKeepsWhatSearchReads = fn() {
+    val project = support.temporaryProject()
+    defer { fs.removeAll(project) }
+    io.write(fs.join([project, "content/index.md"]), "# Home\n\nSee [the guide](guide.md).\n")
+    io.write(fs.join([project, "content/guide.md"]), "# Guide\n\n## Steps\n\nRead this.\n")
+    val settings = site.load(project, {write: false})
+    val full = site.prepare(settings)
+    val light = site.prepare(settings, false)
+    val pages = fn(plan:site.Plan):num {
+        var count = 0
+        each(plan.entries, fn(item:site.Output) { if (strings.endsWith(item.path, ".html")) { count = count + 1 } })
+        count
+    }
+    test.assertEqual(pages(full.plan), 2)
+    test.assertEqual(pages(light.plan), 0)
+    test.assertEqual(light.plan.analysis, full.plan.analysis)
+    test.assertEqual(light.warnings, full.warnings)
 }

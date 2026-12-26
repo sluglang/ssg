@@ -24,7 +24,7 @@ Validation reports independent content problems together, including multiple bro
 
 `serve --watch` uses native filesystem events on macOS to rebuild automatically. Save bursts are debounced and builds run serially. A rebuild error keeps the last successful preview; fixing and saving the source triggers recovery. Refresh the browser after successful rebuilds. Output, staging, and backup directories are excluded. A lost/replaced watched root requires restarting preview; unsupported platforms fail explicitly.
 
-`mcp` builds the site in memory like `check`, never writes output, and answers Model Context Protocol requests on standard input and output, so an AI assistant can search and read the site's published pages. It prints nothing else to standard output. It picks up edits before answering, so it needs no restart. A site that fails to build is reported through the tools' replies. See the [MCP search server guide](../docs/mcp.md).
+`mcp` builds the site in memory like `check`, without rendering page HTML, never writes output, and answers Model Context Protocol requests on standard input and output, so an AI assistant can search and read the site's published pages. It prints nothing else to standard output. It picks up edits before answering, so it needs no restart. A site that fails to build is reported through the tools' replies. See the [MCP search server guide](../docs/mcp.md).
 
 ## Options
 

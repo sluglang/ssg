@@ -1,8 +1,11 @@
 # MCP search server
 
 `mcp` lets an AI assistant search and read the pages of a site over the Model
-Context Protocol. It builds the site in memory exactly as `check` does, indexes
-the pages, and answers JSON-RPC requests on standard input and output.
+Context Protocol. It builds the site in memory as `check` does but does not
+render page HTML, indexes the pages, and answers JSON-RPC requests on standard
+input and output. A problem found only while rendering a page, such as a
+highlighted document over its size limit, is reported by `check` and `build` and
+not by `mcp`.
 
 ```sh
 "$SLUG_HOME/bin/slug" "$SSG_ARCHIVE" mcp --project website
