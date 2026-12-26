@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.2 - 2026-12-25
+
 - Builds are about twice as fast on a site with much navigation: its templates
   are parsed once rather than for every item of every page.
 - `mcp` no longer renders page HTML, so it starts and picks up edits sooner. A
