@@ -1,0 +1,86 @@
+// One section of a page: a heading and everything up to the next heading of
+// its level or higher. Sections come from the parsed document, so a heading-like
+// line in a code block is not one.
+val markup = import("ssg.markup")
+val md = import("slug.text.markdown")
+val strings = import("slug.string")
+val {each, filter} = import("slug.std")
+
+// `level` is 0 for the text before the first heading. `titles` holds the
+// piece's own heading and any inside its quotes and lists.
+type Piece = {level:num, titles:list<str>, nodes:list<md.Node>}
+
+val title = fn(heading:md.Node.Heading):str {
+    strings.trim(markup.toText({children: [md.Node.Paragraph {children: heading.children}]}))
+}
+
+val titlesIn = fn(nodes:list<md.Node>):list<str> {
+    var found:list<str> = []
+    markup.transform({children: nodes}, fn(node:md.Node):md.Node {
+        match node {
+            heading:md.Node.Heading => { found = found :+ title(heading) }
+            _ => nil
+        }
+        node
+    })
+    found
+}
+
+val pieces = fn(document:md.Document):list<Piece> {
+    var result:list<Piece> = []
+    var level = 0
+    var nodes:list<md.Node> = []
+    val close = fn():nil {
+        if (len(nodes) != 0) { result = result :+ {level: level, titles: titlesIn(nodes), nodes: nodes} }
+        nil
+    }
+    each(document.children, fn(node:md.Node) {
+        match node {
+            heading:md.Node.Heading => {
+                close()
+                level = heading.level
+                nodes = []
+            }
+            _ => nil
+        }
+        nodes = nodes :+ node
+    })
+    close()
+    result
+}
+
+// The text of each section that the heading `wanted` names, matched exactly or
+// else ignoring ASCII case. A heading inside a quote or list gives the section
+// around it. Empty when there is no such heading.
+export val matching = fn(source:str, wanted:str):list<str> {
+    val all = pieces(markup.parse(source))
+    val asked = strings.trim(wanted)
+    val named = fn(same:fn(str):bool):list<num> {
+        var found:list<num> = []
+        var index = 0
+        each(all, fn(piece:Piece) {
+            if (len(filter(piece.titles, same)) != 0) { found = found :+ index }
+            index = index + 1
+        })
+        found
+    }
+    val exact = named(fn(candidate:str):bool { candidate == asked })
+    val starts = if (len(exact) != 0) { exact } else {
+        named(fn(candidate:str):bool { strings.lower(candidate) == strings.lower(asked) })
+    }
+    var result:list<str> = []
+    var covered = 0
+    each(starts, fn(start:num) {
+        // A match inside an earlier one is already shown.
+        if (start >= covered) {
+            val end = fn(index:num):num {
+                if (index == len(all) || all[index].level <= all[start].level) { index } else { recur(index + 1) }
+            }
+            covered = end(start + 1)
+            var nodes:list<md.Node> = []
+            each(all[start:covered], fn(piece:Piece) { nodes = nodes + piece.nodes })
+            result = result :+ markup.toText({children: nodes})
+        }
+    })
+    result
+}

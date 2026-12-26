@@ -6,6 +6,7 @@ val inspection = import("ssg.inspection")
 val indexes = import("ssg.indexes")
 val mcp = import("ssg.mcp")
 val engine = import("ssg.searchengine")
+val pagesection = import("ssg.pagesection")
 val paths = import("ssg.paths")
 val {each, map, find, sort} = import("slug.std")
 
@@ -53,11 +54,12 @@ val tools:list<any|nil> = [
     },
     {
         name: "read_page",
-        description: "Read one page's text, including code blocks, by its URL path (as search_docs shows it) or its source path.",
+        description: "Read a page's text, including code blocks, by its URL path (as search_docs shows it) or its source path. Give heading to read only that section, which is best for a long page.",
         inputSchema: {
             type: "object",
             properties: {
                 path: {type: "string", description: "A page URL path such as /guide/start/, or a source path such as guide/start.md."},
+                heading: {type: "string", description: "Only the section under this heading, with its subsections: a title from the page's Headings line or from search_docs."},
                 max_chars: {type: "integer", description: "Truncate the text after this many characters (default 20000, at most 100000)."},
             },
             required: ["path"],
@@ -117,7 +119,7 @@ val search = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
     {text: note + strings.join(lines, "\n\n"), error: false}
 }
 
-val read = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
+val read = fn(index:engine.Index, sources:map<str, str>, arguments:map<str, any|nil>):mcp.Reply {
     val path = text(arguments, "path")
     if (path == nil || strings.trim(path) == "") { return problem("read_page requires a path string") }
     val wanted = strings.trim(path)
@@ -127,10 +129,19 @@ val read = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
     })
     if (doc == nil) { return problem("No page at $wanted. Use search_docs or list_pages to find a path.") }
     val limit = number(arguments, "max_chars", defaultChars, 1, maxChars)
-    val body = doc.entry.text
-    val shown = if (len(body) > limit) { body[0:limit] + "\n[truncated: ${len(body) - limit} more characters]" } else { body }
     val outline = if (len(doc.entry.headings) == 0) { "" } else { "Headings: " + strings.join(doc.entry.headings, " | ") + "\n" }
-    {text: "# ${doc.entry.title}\nURL: ${doc.entry.url}\nSource: ${doc.entry.source}\n$outline\n$shown", error: false}
+    val heading = strings.trim(text(arguments, "heading") ?? "")
+    var body = doc.entry.text
+    var part = ""
+    if (heading != "") {
+        val found = pagesection.matching(sources[doc.entry.source] ?? "", heading)
+        if (len(found) == 0) { return problem("No heading \"$heading\" on ${doc.entry.url}.\n$outline") }
+        body = strings.join(found, "\n\n")
+        part = "Section: $heading\n"
+    }
+    val hint = if (len(doc.entry.headings) == 0) { "" } else { "; give heading to read one section" }
+    val shown = if (len(body) > limit) { body[0:limit] + "\n[truncated: ${len(body) - limit} more characters$hint]" } else { body }
+    {text: "# ${doc.entry.title}\nURL: ${doc.entry.url}\nSource: ${doc.entry.source}\n$outline$part\n$shown", error: false}
 }
 
 val list = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
@@ -152,15 +163,16 @@ val list = fn(index:engine.Index, arguments:map<str, any|nil>):mcp.Reply {
     {text: "$total page(s)\n" + strings.join(lines, "\n") + more, error: false}
 }
 
-val instructions = "Search and read the pages of a generated static site. Use search_docs to find pages, read_page to read one in full, and list_pages to see what exists. Only published pages are available; drafts and hidden pages are not."
+val instructions = "Search and read the pages of a generated static site. Use search_docs to find pages, read_page to read one, or one section of it by heading, and list_pages to see what exists. Only published pages are available; drafts and hidden pages are not."
 
-export val backend = fn(index:engine.Index):mcp.Backend {
+// `sources` holds each page's Markdown by source path, for reading sections.
+export val backend = fn(index:engine.Index, sources:map<str, str> = {}):mcp.Backend {
     {
         instructions: instructions,
         tools: tools,
         call: fn(name:str, arguments:map<str, any|nil>):mcp.Reply|nil {
             if (name == "search_docs") { search(index, arguments) }
-            else if (name == "read_page") { read(index, arguments) }
+            else if (name == "read_page") { read(index, sources, arguments) }
             else if (name == "list_pages") { list(index, arguments) }
             else { nil }
         },

@@ -40,8 +40,11 @@ Three tools, all read-only:
   results with the page title and section, the best-matching heading, the URL,
   and an excerpt around the closest cluster of matches.
 - `read_page` takes `path` (a URL path such as `/guide/start/`, or a source
-  path) and an optional `max_chars` (default 20000, at most 100000). It returns
-  the page's headings and text.
+  path), an optional `heading`, and an optional `max_chars` (default 20000, at
+  most 100000). It returns the page's headings and text. With `heading` it
+  returns only that section and its subsections. The title is matched exactly,
+  or else ignoring ASCII case; a title used twice returns both sections, and a
+  heading inside a quote or list returns the section around it.
 - `list_pages` takes an optional `section` and lists up to 500 pages in reading
   order.
 

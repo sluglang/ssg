@@ -198,3 +198,41 @@ export val preparingWithoutRenderingKeepsWhatSearchReads = fn() {
     test.assertEqual(light.plan.analysis, full.plan.analysis)
     test.assertEqual(light.warnings, full.warnings)
 }
+
+val guide = "# Guide\n\nIntro.\n\n## Install\n\nGet it.\n\n### From source\n\nBuild it.\n\n## Use\n\n```\n## Not a heading\n```\n\n> ## Quoted\n\nRun it.\n\n## Example\n\nFirst one.\n\n## Example\n\nSecond one.\n"
+
+val section = fn(heading:str, maximum:num = 20000):map<str, any|nil> {
+    val pages = tools.backend(engine.build([entry("/g/", "Guide", "Whole page text.", ["Guide", "Install", "From source", "Use", "Quoted", "Example", "Example"])]), {["src/g/"]: guide})
+    val request = json.stringify({jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: "read_page", arguments: {path: "/g/", heading: heading, max_chars: maximum}}})
+    json.parse(mcp.handle(pages, request) ?? "") as map<str, any|nil>
+}
+
+val has = fn(reply:map<str, any|nil>, piece:str):bool { strings.contains(textOf(reply), piece) }
+
+@test
+export val readPageReturnsOneSectionWithItsSubsections = fn() {
+    val install = section("Install")
+    test.assertTrue(has(install, "Section: Install"))
+    test.assertTrue(has(install, "Get it."))
+    test.assertTrue(has(install, "Build it."))
+    test.assertFalse(has(install, "Run it."))
+    test.assertFalse(has(install, "Intro."))
+    test.assertFalse(has(section("From source"), "Get it."))
+    test.assertEqual(textOf(section("from SOURCE")), strings.replace(textOf(section("From source")), "Section: From source", "Section: from SOURCE"))
+    val use = section("Use")
+    test.assertTrue(has(use, "Not a heading"))
+    test.assertFalse(has(use, "First one."))
+    test.assertTrue(has(section("Quoted"), "Run it."))
+    test.assertTrue(has(section("Guide"), "Second one."))
+}
+
+@test
+export val readPageHandlesRepeatedMissingAndLongSections = fn() {
+    val both = section("Example")
+    test.assertTrue(has(both, "First one."))
+    test.assertTrue(has(both, "Second one."))
+    val missing = section("Not a heading")
+    test.assertEqual(resultOf(missing)["isError"], true)
+    test.assertTrue(has(missing, "Headings: Guide | Install"))
+    test.assertTrue(has(section("Install", 3), "give heading to read one section"))
+}
