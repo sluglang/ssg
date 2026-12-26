@@ -1,6 +1,6 @@
 # Website verification and Pages proof of concept
 
-The hosted workflow uses the complete [Slug v0.9.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.9.0).
+The hosted workflow uses the complete [Slug v0.11.2 release](https://github.com/sluglang/slug-rs/releases/tag/v0.11.2).
 It verifies and unpacks the Linux release archive, then fetches the clutches
 pinned by `project.toml` before running the verification gate.
 
@@ -11,7 +11,7 @@ pinned by `project.toml` before running the verification gate.
 python3 scripts/verify-website.py
 ```
 
-Use an existing full Slug v0.9.0 release, Node, and Python 3 without optimization.
+Use an existing full Slug v0.11.2 release, Node, and Python 3 without optimization.
 Set `SLUG_HOME` to the absolute release directory. `deps fetch` populates the
 clutch cache, and subsequent verification can run with `SLUG_OFFLINE=1`.
 The gate runs shared-theme and installation-file protection tests in Slug,
