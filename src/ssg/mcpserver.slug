@@ -3,6 +3,8 @@
 // built is reported by every tool call instead of being printed.
 val channels = import("slug.channel")
 val config = import("ssg.config")
+val content = import("ssg.content")
+val {each} = import("slug.std")
 val inputs = import("ssg.inputs")
 val stdin = import("slug.io.stdin")
 val strings = import("slug.string")
@@ -21,7 +23,9 @@ val build = fn(settings:config.SiteConfig):mcp.Backend {
     val model = prepared.model
     val tree = navigation.build(model.pages, model.sections)
     val placed = indexes.places(tree, model.sections, model.pages)
-    tools.backend(engine.build(tools.entries(model.pages, prepared.plan.analysis, placed, model.config.source)))
+    var sources:map<str, str> = {}
+    each(model.pages, fn(page:content.Page) { sources = sources + {[page.source]: page.markdown} })
+    tools.backend(engine.build(tools.entries(model.pages, prepared.plan.analysis, placed, model.config.source)), sources)
 }
 
 val reason = fn(error:any|nil):str {

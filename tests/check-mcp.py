@@ -83,6 +83,11 @@ def healthy():
         assert not error and "No pages match" in text, "draft and hidden pages must not be searchable: " + text
         error, text = session.tool("read_page", path="/guide/start/")
         assert not error and "Run the installer" in text, text
+        headings = text.split("Headings: ", 1)[1].split("\n", 1)[0].split(" | ")
+        error, text = session.tool("read_page", path="/guide/start/", heading=headings[-1])
+        assert not error and f"Section: {headings[-1]}" in text, text
+        error, text = session.tool("read_page", path="/guide/start/", heading="no such heading")
+        assert error and "Headings: " in text, text
         error, text = session.tool("read_page", path="/draft/")
         assert error, text
         error, text = session.tool("list_pages")

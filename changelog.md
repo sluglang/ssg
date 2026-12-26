@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `mcp`: `read_page` takes a `heading` and returns only that section, so a long
+  page no longer has to be read whole.
+
 ## 0.5.2 - 2026-12-25
 
 - Builds are about twice as fast on a site with much navigation: its templates

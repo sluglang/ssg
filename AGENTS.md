@@ -33,7 +33,7 @@ failures before changing the environment.
   indexes.slug generates search/sitemaps/reservations, and resources.slug holds
   built-in HTML/styles plus the embedded browser search script. mcp.slug is the
   pure MCP JSON-RPC dispatcher, mcptools.slug its search/read/list tools,
-  searchengine.slug the BM25 ranking, and mcpserver.slug the stdin/stdout loop
+  searchengine.slug the BM25 ranking, pagesection.slug the section a heading names, and mcpserver.slug the stdin/stdout loop
   and reload. inputs.slug is what a build reads, shared with watch.
 - Run: "$SLUG_HOME/bin/slug" . build --project website
 - MCP search server: "$SLUG_HOME/bin/slug" . mcp --project website (stdout carries
