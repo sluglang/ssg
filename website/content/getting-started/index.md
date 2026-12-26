@@ -10,7 +10,7 @@ SSG turns Markdown into static HTML. Add content, run a check, and build an outp
 
 ## What you need
 
-Use the full [Slug v0.9.0 release](https://github.com/sluglang/slug-rs/releases/tag/v0.9.0) and set `SLUG_HOME` to the absolute path of its unpacked directory. SSG currently supports POSIX filesystem paths.
+Use the full [Slug v0.11.2 release](https://github.com/sluglang/slug-rs/releases/tag/v0.11.2) and set `SLUG_HOME` to the absolute path of its unpacked directory. SSG currently supports POSIX filesystem paths.
 
 ## Download SSG
 
