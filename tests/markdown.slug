@@ -34,10 +34,13 @@ export val typedRewritesPreserveSourceAndInput = fn() {
     test.assertEqual(md.render(updated), '<h1 id="hello">Hé <em>world</em></h1>' + "\n" + '<p><a href="/guide/?from=home#start">Next</a></p>' + "\n")
     test.assertEqual(md.render(original), md.toHtml(source))
     test.assertEqual(md.toText(updated), "Hé world\nNext")
-    if (linkSpan == nil || definition == nil) { throw Error(type = "test.failure", msg = "missing link provenance") }
-    test.assertEqual(source[linkSpan.start.offset:linkSpan.end.offset], "[Next][page]")
-    test.assertEqual(linkSpan.start.line, 3)
-    test.assertEqual(source[definition.start.offset:definition.end.offset], "[page]: guide.md\r\n")
+    // Read into vals: the transform above could assign the vars again.
+    val span = linkSpan
+    val defined = definition
+    if (span == nil || defined == nil) { throw Error(type = "test.failure", msg = "missing link provenance") }
+    test.assertEqual(source[span.start.offset:span.end.offset], "[Next][page]")
+    test.assertEqual(span.start.line, 3)
+    test.assertEqual(source[defined.start.offset:defined.end.offset], "[page]: guide.md\r\n")
 }
 
 @test
