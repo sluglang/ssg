@@ -1151,7 +1151,7 @@ The command-line application should be a consumer of the generator library.
 
 A conceptual public API might resemble:
 
-```slug
+```slug ignore
 val ssg = import("slug.site")
 
 val config = ssg.load("site.toml")

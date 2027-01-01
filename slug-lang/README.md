@@ -5,7 +5,8 @@ This is a copied application-writing guide. Read
 [language.md](language.md) before writing code. Find the clutch for what you
 need in [clutches.md](clutches.md), and use the runnable
 [examples](examples/README.md) as starting points. When something fails,
-consult the [troubleshooting tables](troubleshooting.md).
+consult the [troubleshooting tables](troubleshooting.md). To move the project to
+a newer Slug, follow [upgrading](upgrading.md).
 
 The application's root `AGENTS.md` owns its commands, architecture, and local
 conventions. Keep additions there or in application docs so this directory can
@@ -40,6 +41,14 @@ example alone proves availability. The guide summarizes those contracts and
 does not redefine them. Report disagreements instead of silently choosing a
 new behavior. The source of Slug and of its clutches is at
 [sluglang/slug-rs](https://github.com/sluglang/slug-rs).
+
+### Finding a page
+
+A project's agent configuration offers the `slug-docs` MCP server, which
+searches `.slug/docs/` together with the project's `website/`. When you do not
+know which page covers something, use its `search_docs`, then `read_page` with
+a `heading` to read only that section. When you know the page, or the server is
+not available, read or search the files.
 
 ## A productive workflow
 

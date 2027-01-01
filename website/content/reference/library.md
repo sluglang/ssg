@@ -8,7 +8,7 @@ order = 30
 
 For a Slug entrypoint inside the SSG checkout, import the application module and use the same stages as the CLI:
 
-```slug
+```slug check
 val site = import("ssg.site")
 
 val config = site.load("website")
@@ -23,7 +23,7 @@ site.write(plan)
 
 The plan exposes output entries, the route registry, resolved menus, loaded data, heading catalogs, and content inspection:
 
-```slug
+```slug check
 val site = import("ssg.site")
 val config = site.load("website")
 val model = site.discover(config)

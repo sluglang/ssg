@@ -106,7 +106,7 @@ not rebuilding or replacing the runtime. See the
 Pure handler/CLI tests run with the application suite:
 
 ```sh
-"$SLUG_HOME/bin/slug" tests/all.slug
+"$SLUG_HOME/bin/slug" test
 python3 tests/check-preview.py
 python3 tests/check-watch.py
 ```
