@@ -151,7 +151,7 @@ library callers through config.warnings.
 
 ## Overrides and public API
 
-```slug
+```slug check
 val site = import("ssg.site")
 val config = site.load("examples/configured", {
     config: "site.toml",

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Built and tested with Slug 0.14.0. The tests run with `slug test`, which also
+  compiles the code blocks in the documentation.
+
 ## 0.5.3 - 2026-12-26
 
 - `mcp`: `read_page` takes a `heading` and returns only that section, so a long

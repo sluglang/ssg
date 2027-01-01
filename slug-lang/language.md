@@ -38,7 +38,10 @@ function that always throws returns `never`, `fn(msg:str):never`, and a call
 to it ends its block as `throw` does.
 Annotations do not coerce values. A `var`'s inferred type constrains later
 assignments, so annotate a binding that intentionally holds several kinds of
-value.
+value. A `var` record also keeps its fields: annotate one used as a map, as
+`var seen:map<str, num> = {a: 1}`. A `nil` test of a `var` stops holding once a
+call may have assigned it: read it into a `val` first, as `val now = current`,
+and test that.
 
 Slug is strictly typed: every value has a static type, inferred or annotated,
 or the program does not compile. Annotate a parameter whose uses do not show
@@ -110,9 +113,10 @@ println([user.active, updated.active, scores["absent"] ?? 0])
 
 Lists and maps are immutable values. Appending (`:+`), concatenating lists
 (`+`), merging maps (`+`), and removing a map key (`-`) return new
-values; `+` also sets a struct's fields, as `user + { active: false }`. Retain the result or reassign a `var`. A right-hand map merge overwrites
+values; `+` also replaces a record's fields, as `user + { active: false }`. Retain the result or reassign a `var`. A right-hand map merge overwrites
 matching keys. Map order is unspecified. A missing map key returns `nil`.
 `??` evaluates its fallback only for `nil`, preserving `false`, `0`, and `""`.
+The fallback may leave instead: `name ?? return nil`, `name ?? throw ...`.
 
 Bare map keys are strings: `{name: value}`, and `{nil: 1}` has the key `"nil"`;
 but `true`, `false`, and numbers are keys of their own type, so a table of
@@ -121,22 +125,24 @@ keywords is written `{"true": ..., "false": ...}`. Computed keys need brackets:
 when calling a function held in a map. Lists, strings, and bytes support negative
 indices and slices such as `[1:3]`. String positions count Unicode scalars.
 
-Use structural record annotations for fixed fields, and schemas when values
-need nominal identity:
+A record type says what a map holds. An open one, `{name: str}`, takes any
+map with at least those fields. A closed one, `{| name: str, active: bool |}`,
+lists every field:
 
 ```slug
 type Named = {name: str}
 val label = fn(value:Named):str { value.name }
-val User = struct { name:str, active:bool = true }
-val user = User { name: "Slug" }
-val disabled = user + { active: false }
+
+type User = {| name: str, active: bool |}
+val user:User = { name: "Slug", active: true }
+val disabled:User = user + { active: false }
 println(label(disabled))
+println([disabled.name, disabled.active])
 ```
 
-`struct<User>` denotes instances of that particular schema. `+` on a struct
-checks each field it sets against the schema and keeps the schema. It binds
-less tightly than `.`, so read a field of the result as `(user + { active: false }).active`. Declare shared
-schemas once at module level. Defaults evaluate when the schema is created.
+A value of a record type is an ordinary map literal; there is no constructor. A literal given a closed type may
+list no other key, and a field it omits must take `nil`. For a default, write a
+function that builds the literal. Declare shared types once at module level.
 
 A record merge sets only the fields the left side's type lists. To add others,
 as when building a template's context from a typed record, make it a map first:
